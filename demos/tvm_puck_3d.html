@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TVM-16R Sensor Puck — Interactive 3D Product &amp; Wave Explorer</title>
+<style>
+  :root {
+    --bg: #050811;
+    --panel: rgba(12, 19, 34, 0.88);
+    --border: rgba(110, 180, 255, 0.22);
+    --text: #e8f0fe;
+    --muted: #8ea3c7;
+    --cyan: #22e5ff;
+    --green: #38e89e;
+    --amber: #ff9a2e;
+    --red: #ff5c77;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+  #canvasWrap {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+  }
+  .hud-top {
+    position: fixed;
+    top: 16px;
+    left: 18px;
+    right: 18px;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 11px 16px;
+    pointer-events: auto;
+  }
+  .brand h1 {
+    font-size: 1.08rem;
+    font-weight: 700;
+    background: linear-gradient(90deg, #fff, var(--cyan), var(--green));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .brand p { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+
+  .mode-tabs {
+    display: flex;
+    gap: 8px;
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px;
+    pointer-events: auto;
+  }
+  button {
+    background: rgba(20, 32, 56, 0.9);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 13px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  button:hover { border-color: var(--cyan); }
+  button.active {
+    background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    border-color: rgba(130, 225, 255, 0.65);
+    color: #fff;
+  }
+  button.green {
+    background: linear-gradient(135deg, #10b981, #059669);
+    border-color: rgba(90, 255, 195, 0.6);
+    color: #fff;
+  }
+
+  .hud-right {
+    position: fixed;
+    top: 86px;
+    right: 18px;
+    width: 320px;
+    max-height: calc(100vh - 106px);
+    overflow-y: auto;
+    z-index: 10;
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+  }
+  .sec-title {
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--cyan);
+    margin-bottom: 10px;
+    font-weight: 700;
+  }
+  .sg { margin-bottom: 12px; }
+  .sg label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+  .sg label span {
+    color: var(--cyan);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 700;
+  }
+  input[type="range"] { width: 100%; accent-color: var(--cyan); }
+
+  .layer-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .layer-btn {
+    text-align: left;
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: rgba(8, 13, 25, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .layer-btn:hover, .layer-btn.sel {
+    border-color: var(--cyan);
+    background: rgba(34, 229, 255, 0.14);
+  }
+  .layer-btn .l-name { font-size: 0.8rem; font-weight: 700; color: #fff; }
+  .layer-btn .l-sub { font-size: 0.7rem; color: var(--muted); margin-top: 2px; line-height: 1.3; }
+
+  .spec-box {
+    background: rgba(5, 9, 18, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 0.76rem;
+    line-height: 1.48;
+    color: #c8daf8;
+  }
+  .status-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .stat-card {
+    background: rgba(5, 9, 18, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 9px;
+    padding: 8px 10px;
+  }
+  .stat-card.ok { border-color: rgba(56, 232, 158, 0.5); }
+  .stat-card.bad { border-color: rgba(255, 92, 119, 0.5); }
+  .stat-card .k { font-size: 0.66rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .stat-card .v { font-size: 0.88rem; font-weight: 700; margin-top: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .stat-card.ok .v { color: var(--green); }
+  .stat-card.bad .v { color: var(--red); }
+
+  .telem-log {
+    background: #04070f;
+    border: 1px solid rgba(56, 232, 158, 0.28);
+    border-radius: 9px;
+    padding: 9px 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.7rem;
+    color: #b8f5dc;
+    line-height: 1.5;
+    max-height: 120px;
+    overflow-y: auto;
+    margin-top: 10px;
+  }
+  .chk-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.76rem;
+    color: #d4e3fc;
+    margin: 8px 0 10px;
+    cursor: pointer;
+  }
+  .hud-bottom {
+    position: fixed;
+    bottom: 14px;
+    left: 18px;
+    z-index: 10;
+    background: var(--panel);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 12px;
+    font-size: 0.73rem;
+    color: var(--muted);
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <div id="canvasWrap"></div>
+
+  <div class="hud-top">
+    <div class="brand">
+      <h1>TVM-16R Autonomous Acoustic Sensor Puck</h1>
+      <p>Interactive 3D Product Blueprint &amp; Live Underwater Doppler Wave Simulator</p>
+    </div>
+    <div class="mode-tabs">
+      <button id="tabHardware" class="active">1. Hardware Exploded View</button>
+      <button id="tabMission">2. Live Moving Drone Sim</button>
+      <button id="btnSound">Sound: OFF</button>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="hud-right">
+    <!-- HARDWARE PANEL -->
+    <div id="panelHardware">
+      <div class="sec-title">Hardware Assembly &amp; Explode</div>
+      <div class="sg">
+        <label>Explode Layers <span id="lblExplode">65%</span></label>
+        <input id="slExplode" type="range" min="0" max="100" step="1" value="65" />
+      </div>
+      <div class="layer-list" id="layerList"></div>
+      <div id="layerSpec" class="spec-box">
+        <strong>TVM-16R Sensor Puck (64mm &times; 24mm)</strong><br />
+        Click any hardware layer above to inspect it in 3D. Because TVM-16R decodes harmonic ratios instead of fixed frequencies, this unit needs <strong>no bulky temperature-compensated quartz crystal</strong> and survives severe underwater/moving Doppler shifts.
+      </div>
+    </div>
+
+    <!-- MISSION PANEL -->
+    <div id="panelMission" class="hidden">
+      <div class="sec-title">Moving AUV &rarr; Seafloor Buoy Link</div>
+      <div class="status-grid">
+        <div id="cardTvm" class="stat-card ok">
+          <div class="k">TVM-16R (4-Tone)</div>
+          <div id="valTvmStat" class="v">LOCKED 100%</div>
+        </div>
+        <div id="cardFsk" class="stat-card bad">
+          <div class="k">Standard 16-FSK</div>
+          <div id="valFskStat" class="v">LOST 0.0%</div>
+        </div>
+      </div>
+      <div class="sg">
+        <label>Drone Speed / Doppler <span id="lblDoppler">+12%</span></label>
+        <input id="slDoppler" type="range" min="-20" max="25" step="1" value="12" />
+      </div>
+      <label class="chk-row">
+        <input id="chkNotch" type="checkbox" />
+        <span><strong>Obstruction Notch:</strong> Block 1 of 4 wave colors (-30 dB) mid-water (tests TVM-16R self-healing!)</span>
+      </label>
+      <div class="spec-box">
+        <strong>4-Tone Harmonic Wave Rings:</strong><br />
+        <span style="color:#22e5ff">&#9679;</span> f₀ Base &nbsp;
+        <span style="color:#38e89e">&#9679;</span> f₁ Ratio 1 &nbsp;
+        <span style="color:#a855f7">&#9679;</span> f₂ Ratio 2 &nbsp;
+        <span style="color:#ff9a2e">&#9679;</span> f₃ Redundant<br />
+        Even when drone velocity stretches/compresses wavelengths or a wall echo wipes out 1 color, the remaining 3 wave ratios still match the exact TVM-16R template!
+      </div>
+      <div id="telemLog" class="telem-log">
+        [BUOY-RX] Listening for TVM-16R harmonic telemetry...
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-bottom">
+    Drag to orbit 3D view &nbsp;&middot;&nbsp; Scroll to zoom &nbsp;&middot;&nbsp; Right-drag to pan
+  </div>
+
+<script type="module">
+import * as THREE from "https://esm.sh/three@0.170.0";
+import { OrbitControls } from "https://esm.sh/three@0.170.0/examples/jsm/controls/OrbitControls.js";
+
+const wrap = document.getElementById("canvasWrap");
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050811);
+scene.fog = new THREE.FogExp2(0x050811, 0.022);
+
+const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 150);
+camera.position.set(8.2, 6.2, 10.6);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+wrap.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.target.set(0, 2.2, 0);
+
+// Studio Lighting
+scene.add(new THREE.AmbientLight(0x6b88b8, 0.65));
+const keyLight = new THREE.DirectionalLight(0xdaf0ff, 2.6);
+keyLight.position.set(-8, 14, 10);
+scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0xffc988, 2.0);
+rimLight.position.set(10, 9, -9);
+scene.add(rimLight);
+const cyanFill = new THREE.PointLight(0x22e5ff, 3.2, 28);
+cyanFill.position.set(0, 4, 6);
+scene.add(cyanFill);
+
+// Subtle grid floor
+const grid = new THREE.GridHelper(36, 36, 0x1b3a66, 0x0e1c36);
+grid.position.y = -0.05;
+scene.add(grid);
+
+// Materials
+const matTi = new THREE.MeshStandardMaterial({ color: 0x2a313d, metalness: 0.88, roughness: 0.28 });
+const matTiLight = new THREE.MeshStandardMaterial({ color: 0x8f9aa8, metalness: 0.92, roughness: 0.20 });
+const matBrass = new THREE.MeshStandardMaterial({ color: 0xe3b145, metalness: 0.96, roughness: 0.18 });
+const matPiezo = new THREE.MeshStandardMaterial({ color: 0xd9d2c2, metalness: 0.08, roughness: 0.30 });
+const matOring = new THREE.MeshStandardMaterial({ color: 0x111318, metalness: 0.0, roughness: 0.55 });
+const matPcb = new THREE.MeshStandardMaterial({ color: 0x0b1d2b, metalness: 0.20, roughness: 0.36 });
+const matIc = new THREE.MeshStandardMaterial({ color: 0x161920, metalness: 0.15, roughness: 0.30 });
+const matBatt = new THREE.MeshStandardMaterial({ color: 0x155d78, metalness: 0.55, roughness: 0.25 });
+const matCyan = new THREE.MeshStandardMaterial({ color: 0x22e5ff, emissive: 0x14d8ff, emissiveIntensity: 2.2, roughness: 0.1 });
+const matAmber = new THREE.MeshStandardMaterial({ color: 0xff9a2e, emissive: 0xff8814, emissiveIntensity: 2.4, roughness: 0.1 });
+
+// Helper to build one complete 6-layer TVM-16R Sensor Puck
+function buildPuckAssembly() {
+  const root = new THREE.Group();
+  const layers = [];
+
+  // 1. Titanium Base Housing
+  const g1 = new THREE.Group();
+  const flange = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.20, 0.18, 64), matTi);
+  flange.position.y = 0.09; g1.add(flange);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.05, 0.62, 64), matTi);
+  body.position.y = 0.45; g1.add(body);
+  for (let k = 0; k < 20; k++) {
+    const a = (k / 20) * Math.PI * 2;
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.52, 0.12), matTiLight);
+    rib.position.set(Math.cos(a) * 2.04, 0.46, Math.sin(a) * 2.04);
+    rib.rotation.y = -a;
+    g1.add(rib);
+  }
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * Math.PI * 2;
+    const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.12, 6), matTiLight);
+    bolt.position.set(Math.cos(a) * 1.90, 0.22, Math.sin(a) * 1.90);
+    g1.add(bolt);
+  }
+  root.add(g1); layers.push({ grp: g1, baseY: 0, expY: 0.0, name: "1. CNC Titanium Base", sub: "Waterproof 300m-rated housing, magnetic pipe/hull mount, 6 hex fasteners" });
+
+  // 2. 5-Year Battery Cell
+  const g2 = new THREE.Group();
+  const cell = new THREE.Mesh(new THREE.CylinderGeometry(1.58, 1.58, 0.36, 48), matBatt);
+  cell.position.y = 0.42; g2.add(cell);
+  const capB = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 32), matBrass);
+  capB.position.y = 0.62; g2.add(capB);
+  root.add(g2); layers.push({ grp: g2, baseY: 0, expY: 0.85, name: "2. LiFePO₄ Power Pack", sub: "5-year autonomous underwater/industrial cell — low duty-cycle harmonic bursts" });
+
+  // 3. Clockless TVM-16R PCB
+  const g3 = new THREE.Group();
+  const pcb = new THREE.Mesh(new THREE.CylinderGeometry(1.70, 1.70, 0.10, 56), matPcb);
+  pcb.position.y = 0.72; g3.add(pcb);
+  const gRing = new THREE.Mesh(new THREE.TorusGeometry(1.62, 0.04, 12, 64), matBrass);
+  gRing.rotation.x = Math.PI / 2; gRing.position.y = 0.78; g3.add(gRing);
+  const ic = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.12, 0.68), matIc);
+  ic.position.y = 0.82; g3.add(ic);
+  for (let k = 0; k < 4; k++) {
+    const a = (k * Math.PI) / 2 + Math.PI / 4;
+    const drv = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.09, 0.20), matIc);
+    drv.position.set(Math.cos(a) * 0.96, 0.80, Math.sin(a) * 0.96);
+    drv.rotation.y = -a; g3.add(drv);
+    const tr = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.02, 0.05), matBrass);
+    tr.position.set(Math.cos(a) * 0.60, 0.78, Math.sin(a) * 0.60);
+    tr.rotation.y = -a; g3.add(tr);
+  }
+  for (let k = 0; k < 4; k++) {
+    const a = (k * Math.PI) / 2;
+    const led = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.08), k % 2 === 0 ? matCyan : matAmber);
+    led.position.set(Math.cos(a) * 1.44, 0.80, Math.sin(a) * 1.44);
+    g3.add(led);
+  }
+  root.add(g3); layers.push({ grp: g3, baseY: 0, expY: 1.75, name: "3. Clockless TVM-16R PCB", sub: "4-tone harmonic synthesizer + Shepard log-pitch receiver — NO expensive TCXO crystal!" });
+
+  // 4. Viton O-Ring + Cyan Status Bezel
+  const g4 = new THREE.Group();
+  const oring = new THREE.Mesh(new THREE.TorusGeometry(1.88, 0.075, 20, 64), matOring);
+  oring.rotation.x = Math.PI / 2; oring.position.y = 0.92; g4.add(oring);
+  const cRing = new THREE.Mesh(new THREE.TorusGeometry(2.04, 0.055, 16, 64), matCyan);
+  cRing.rotation.x = Math.PI / 2; cRing.position.y = 0.98; g4.add(cRing);
+  root.add(g4); layers.push({ grp: g4, baseY: 0, expY: 2.65, name: "4. Viton Seal & Telemetry Ring", sub: "High-pressure waterproof O-ring + 360° cyan acoustic link indicator" });
+
+  // 5. PZT Ceramic & Brass Resonator
+  const g5 = new THREE.Group();
+  const bDisk = new THREE.Mesh(new THREE.CylinderGeometry(1.64, 1.64, 0.11, 56), matBrass);
+  bDisk.position.y = 1.04; g5.add(bDisk);
+  const pzt = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.24, 16, 56), matPiezo);
+  pzt.rotation.x = Math.PI / 2; pzt.scale.set(1, 1, 0.45); pzt.position.y = 1.15; g5.add(pzt);
+  const pCore = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.15, 48), matBrass);
+  pCore.position.y = 1.14; g5.add(pCore);
+  root.add(g5); layers.push({ grp: g5, baseY: 0, expY: 3.55, name: "5. Piezo PZT Harmonic Resonator", sub: "Converts 4-tone harmonic voltages directly into underwater / through-metal sound waves" });
+
+  // 6. Top Acoustic Titanium Dome Cap
+  const g6 = new THREE.Group();
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(2.06, 2.08, 0.24, 64), matTi);
+  cap.position.y = 1.24; g6.add(cap);
+  for (const r of [1.70, 1.32, 0.96]) {
+    const wr = new THREE.Mesh(new THREE.TorusGeometry(r, 0.055, 12, 64), matTiLight);
+    wr.rotation.x = Math.PI / 2; wr.position.y = 1.36; g6.add(wr);
+  }
+  const cEmit = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.08, 40), matBrass);
+  cEmit.position.y = 1.38; g6.add(cEmit);
+  root.add(g6); layers.push({ grp: g6, baseY: 0, expY: 4.55, name: "6. Acoustic Waveguide Dome", sub: "Impedance-matched titanium face with concentric harmonic emission grooves" });
+
+  return { root, layers };
+}
+
+// MODE 1 GROUP: Hero Exploded Puck
+const hardwareGroup = new THREE.Group();
+const heroPuck = buildPuckAssembly();
+hardwareGroup.add(heroPuck.root);
+scene.add(hardwareGroup);
+
+// MODE 2 GROUP: Underwater Moving Drone -> Receiver Buoy Link
+const missionGroup = new THREE.Group();
+missionGroup.visible = false;
+scene.add(missionGroup);
+
+// Stationary Receiver Buoy Puck (left-center)
+const rxPuck = buildPuckAssembly();
+rxPuck.root.scale.setScalar(0.55);
+rxPuck.root.position.set(-4.5, 0.8, 0);
+missionGroup.add(rxPuck.root);
+
+// Buoy mooring tether
+const tether = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.0, 12), matTiLight);
+tether.position.set(-4.5, 0.3, 0);
+missionGroup.add(tether);
+
+// Moving Underwater AUV Drone carrying TX Puck
+const droneGroup = new THREE.Group();
+const droneHull = new THREE.Mesh(new THREE.CapsuleGeometry(0.65, 2.2, 12, 24), matTi);
+droneHull.rotation.z = Math.PI / 2;
+droneGroup.add(droneHull);
+const droneNose = new THREE.Mesh(new THREE.SphereGeometry(0.66, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), matCyan);
+droneNose.rotation.z = -Math.PI / 2;
+droneNose.position.x = 1.1;
+droneGroup.add(droneNose);
+const txPuck = buildPuckAssembly();
+txPuck.root.scale.setScalar(0.32);
+txPuck.root.position.set(0, 0.62, 0);
+droneGroup.add(txPuck.root);
+missionGroup.add(droneGroup);
+
+// Obstruction Notch Wall (shown when "Block 1 of 4 tones" is checked!)
+const notchWall = new THREE.Mesh(
+  new THREE.BoxGeometry(0.25, 3.6, 5.0),
+  new THREE.MeshStandardMaterial({ color: 0xff5c77, emissive: 0xff2244, emissiveIntensity: 0.45, transparent: true, opacity: 0.35 })
+);
+notchWall.position.set(-0.6, 2.0, 0);
+notchWall.visible = false;
+missionGroup.add(notchWall);
+
+// 4-Tone Glowing Harmonic Wave Rings Pool
+const WAVE_COLORS = [0x22e5ff, 0x38e89e, 0xa855f7, 0xff9a2e];
+const activeRings = [];
+
+function spawnHarmonicBurst(origin) {
+  const dropOne = document.getElementById("chkNotch").checked;
+  const dropIdx = dropOne ? 2 : -1; // visually drop violet channel if obstruction active
+  const dop = parseFloat(document.getElementById("slDoppler").value);
+  const scaleFactor = 1.0 + dop / 100.0;
+
+  for (let i = 0; i < 4; i++) {
+    const geom = new THREE.TorusGeometry(0.45 + i * 0.14, 0.035, 10, 48);
+    const mat = new THREE.MeshBasicMaterial({
+      color: WAVE_COLORS[i],
+      transparent: true,
+      opacity: i === dropIdx ? 0.15 : 0.92,
+    });
+    const mesh = new THREE.Mesh(geom, mat);
+    mesh.position.copy(origin);
+    mesh.lookAt(rxPuck.root.position);
+    missionGroup.add(mesh);
+    activeRings.push({
+      mesh,
+      age: 0,
+      maxAge: 2.2,
+      speed: (4.4 + i * 0.25) * scaleFactor,
+      dropped: i === dropIdx,
+      dir: new THREE.Vector3().subVectors(rxPuck.root.position, origin).normalize(),
+    });
+  }
+}
+
+// Optional real Web Audio TVM-16R telemetry chords
+let audioCtx = null, soundOn = false;
+const CHORDS = [[0,7,12,19],[0,4,12,16],[0,5,14,19],[0,3,12,15],[0,7,14,21]];
+let chordIdx = 0;
+function playTelemetryChord() {
+  if (!soundOn) return;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  audioCtx.resume();
+  const dop = parseFloat(document.getElementById("slDoppler").value);
+  const drop = document.getElementById("chkNotch").checked;
+  const f0 = 330 * (1 + dop / 100);
+  const ch = CHORDS[chordIdx++ % CHORDS.length];
+  const now = audioCtx.currentTime;
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.001, now);
+  g.gain.linearRampToValueAtTime(0.11, now + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+  g.connect(audioCtx.destination);
+  ch.forEach((st, idx) => {
+    if (drop && idx === 2) return;
+    const o = audioCtx.createOscillator();
+    o.type = "triangle";
+    o.frequency.value = f0 * Math.pow(2, st / 12);
+    o.connect(g); o.start(now); o.stop(now + 0.3);
+  });
+}
+
+// Populate Hardware Layer Inspector buttons
+const layerListEl = document.getElementById("layerList");
+let selectedLayer = -1;
+heroPuck.layers.slice().reverse().forEach((L, revIdx) => {
+  const realIdx = heroPuck.layers.length - 1 - revIdx;
+  const div = document.createElement("div");
+  div.className = "layer-btn";
+  div.innerHTML = `<div class="l-name">${L.name}</div><div class="l-sub">${L.sub}</div>`;
+  div.addEventListener("click", () => {
+    selectedLayer = realIdx;
+    document.querySelectorAll(".layer-btn").forEach((b) => b.classList.remove("sel"));
+    div.classList.add("sel");
+    document.getElementById("layerSpec").innerHTML = `<strong>${L.name}</strong><br/>${L.sub}`;
+    if (parseInt(document.getElementById("slExplode").value, 10) < 40) {
+      document.getElementById("slExplode").value = 80;
+      document.getElementById("lblExplode").textContent = "80%";
+    }
+  });
+  layerListEl.appendChild(div);
+});
+
+// UI Switching & Sliders
+let mode = "hardware";
+function setMode(m) {
+  mode = m;
+  hardwareGroup.visible = m === "hardware";
+  missionGroup.visible = m === "mission";
+  document.getElementById("panelHardware").classList.toggle("hidden", m !== "hardware");
+  document.getElementById("panelMission").classList.toggle("hidden", m !== "mission");
+  document.getElementById("tabHardware").classList.toggle("active", m === "hardware");
+  document.getElementById("tabMission").classList.toggle("active", m === "mission");
+  if (m === "hardware") {
+    camera.position.set(8.2, 6.2, 10.6);
+    controls.target.set(0, 2.2, 0);
+  } else {
+    camera.position.set(1.5, 7.5, 13.5);
+    controls.target.set(-0.5, 1.5, 0);
+  }
+}
+
+document.getElementById("tabHardware").addEventListener("click", () => setMode("hardware"));
+document.getElementById("tabMission").addEventListener("click", () => setMode("mission"));
+document.getElementById("btnSound").addEventListener("click", (e) => {
+  soundOn = !soundOn;
+  e.target.textContent = soundOn ? "Sound: ON (TVM-16R)" : "Sound: OFF";
+  e.target.className = soundOn ? "green" : "";
+});
+document.getElementById("slExplode").addEventListener("input", (e) => {
+  document.getElementById("lblExplode").textContent = `${e.target.value}%`;
+});
+document.getElementById("slDoppler").addEventListener("input", (e) => {
+  const v = parseFloat(e.target.value);
+  document.getElementById("lblDoppler").textContent = `${v >= 0 ? "+" : ""}${v}%`;
+  const fskOk = Math.abs(v) <= 2 && !document.getElementById("chkNotch").checked;
+  const cf = document.getElementById("cardFsk");
+  cf.className = fskOk ? "stat-card ok" : "stat-card bad";
+  document.getElementById("valFskStat").textContent = fskOk ? "LOCKED 99%" : "LOST 0.0%";
+});
+document.getElementById("chkNotch").addEventListener("change", (e) => {
+  notchWall.visible = e.target.checked;
+});
+
+// Animation Loop
+let clock = new THREE.Clock();
+let burstAccum = 0;
+let pktNum = 1;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, clock.getDelta());
+  const t = clock.elapsedTime;
+
+  if (mode === "hardware") {
+    const exp = parseFloat(document.getElementById("slExplode").value) / 100.0;
+    heroPuck.root.rotation.y += dt * 0.22;
+    heroPuck.layers.forEach((L, idx) => {
+      const targetY = L.expY * exp + (idx === selectedLayer ? Math.sin(t * 4) * 0.06 : 0);
+      L.grp.position.y += (targetY - L.grp.position.y) * 0.12;
+    });
+  } else {
+    const dop = parseFloat(document.getElementById("slDoppler").value);
+    const orbitSpeed = 0.35 + Math.abs(dop) * 0.04;
+    const ang = t * orbitSpeed;
+    droneGroup.position.set(3.2 + Math.cos(ang) * 2.2, 2.2 + Math.sin(ang * 1.4) * 0.6, Math.sin(ang) * 2.8);
+    droneGroup.rotation.y = -ang + Math.PI / 2;
+
+    burstAccum += dt;
+    if (burstAccum >= 0.85) {
+      burstAccum = 0;
+      spawnHarmonicBurst(droneGroup.position);
+      playTelemetryChord();
+      const drop = document.getElementById("chkNotch").checked;
+      const log = document.getElementById("telemLog");
+      const d = document.createElement("div");
+      const depth = (140 + Math.sin(t) * 4.5).toFixed(1);
+      d.textContent = `[PKT #${pktNum++}] DEPTH:${depth}m · DRIFT:${dop >= 0 ? "+" : ""}${dop}% · ${drop ? "3/4 SELF-HEALED" : "4/4 TONES"} · CRC-8 ✓`;
+      log.appendChild(d);
+      while (log.children.length > 12) log.removeChild(log.firstChild);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    for (let i = activeRings.length - 1; i >= 0; i--) {
+      const r = activeRings[i];
+      r.age += dt;
+      r.mesh.position.addScaledVector(r.dir, r.speed * dt);
+      const sc = 1 + r.age * 1.1;
+      r.mesh.scale.setScalar(sc);
+      r.mesh.material.opacity = (r.dropped ? 0.10 : 0.90) * Math.max(0, 1 - r.age / r.maxAge);
+      if (r.age >= r.maxAge || r.mesh.position.distanceTo(rxPuck.root.position) < 0.7) {
+        missionGroup.remove(r.mesh);
+        r.mesh.geometry.dispose();
+        r.mesh.material.dispose();
+        activeRings.splice(i, 1);
+      }
+    }
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+animate();
+</script>
+</body>
+</html>

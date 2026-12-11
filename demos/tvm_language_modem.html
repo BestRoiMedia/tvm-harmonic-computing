@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TVM-16 Harmonic-Ratio Language &amp; Modem</title>
+<style>
+  :root {
+    --bg: #070a12;
+    --panel: #0e1524;
+    --panel2: #141e33;
+    --border: rgba(110, 175, 255, 0.18);
+    --text: #e7effd;
+    --muted: #8ea1c4;
+    --cyan: #22e5ff;
+    --green: #38e89e;
+    --amber: #ff9a2e;
+    --red: #ff5c77;
+    --violet: #a855f7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 15% 0%, #101b36 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    min-height: 100vh;
+    padding: 18px 22px 30px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  h1 {
+    font-size: 1.28rem;
+    font-weight: 700;
+    background: linear-gradient(90deg, #fff, var(--cyan), var(--amber));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  header p { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+
+  .tx-bar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .tx-bar input[type="text"] {
+    flex: 1;
+    min-width: 260px;
+    background: #0a101e;
+    border: 1px solid rgba(34, 229, 255, 0.35);
+    color: #fff;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.96rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    outline: none;
+  }
+  .tx-bar input[type="text"]:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 3px rgba(34, 229, 255, 0.14);
+  }
+  button {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  button:hover { border-color: var(--cyan); transform: translateY(-1px); }
+  button.primary {
+    background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    border-color: rgba(120, 220, 255, 0.55);
+    color: #fff;
+  }
+  button.amber {
+    background: linear-gradient(135deg, rgba(255, 154, 46, 0.25), rgba(168, 85, 247, 0.2));
+    border-color: rgba(255, 154, 46, 0.55);
+    color: #ffd39e;
+  }
+
+  .card {
+    background: linear-gradient(180deg, rgba(18, 27, 46, 0.94), rgba(10, 15, 28, 0.97));
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .card-head h2 {
+    font-size: 0.84rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #b7c9ea;
+  }
+  .pill {
+    font-size: 0.72rem;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: rgba(34, 229, 255, 0.12);
+    border: 1px solid rgba(34, 229, 255, 0.35);
+    color: var(--cyan);
+  }
+  .pill.good { background: rgba(56, 232, 158, 0.14); border-color: rgba(56, 232, 158, 0.45); color: var(--green); }
+  .pill.bad { background: rgba(255, 92, 119, 0.15); border-color: rgba(255, 92, 119, 0.45); color: var(--red); }
+
+  .sliders {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 860px) { .sliders { grid-template-columns: repeat(2, 1fr); } }
+  .sg label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+  .sg label span {
+    color: var(--cyan);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 700;
+  }
+  input[type="range"] { width: 100%; accent-color: var(--cyan); }
+
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 860px) { .compare { grid-template-columns: 1fr; } }
+  .rx-box {
+    background: #060912;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 1.02rem;
+    min-height: 54px;
+    word-break: break-all;
+    letter-spacing: 0.02em;
+    line-height: 1.45;
+  }
+  .rx-box.tvm { border-color: rgba(56, 232, 158, 0.35); color: #d4ffec; }
+  .rx-box.fsk { border-color: rgba(255, 92, 119, 0.3); color: #ffd4dc; }
+  .char-err { color: var(--red); background: rgba(255, 92, 119, 0.22); border-radius: 3px; padding: 0 1px; }
+
+  .viz-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 920px) { .viz-grid { grid-template-columns: 1fr; } }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+    background: #060912;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .alphabet-grid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 7px;
+  }
+  @media (max-width: 900px) { .alphabet-grid { grid-template-columns: repeat(4, 1fr); } }
+  .sym-chip {
+    background: rgba(7, 11, 22, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 9px;
+    padding: 7px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .sym-chip:hover, .sym-chip.active {
+    border-color: var(--cyan);
+    background: rgba(34, 229, 255, 0.15);
+    box-shadow: 0 0 14px rgba(34, 229, 255, 0.2);
+  }
+  .sym-chip .hex {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--cyan);
+  }
+  .sym-chip .nm { font-size: 0.68rem; color: #dbe6fc; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sym-chip .rt { font-size: 0.63rem; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 2px; }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>TVM-16 Harmonic-Ratio Language &amp; Modem</h1>
+      <p>Doppler-invariant, clockless wave communications &nbsp;·&nbsp; Data encoded in consonant frequency-ratio energy wells, self-healed by Hamiltonian descent (&minus;&nabla;V)</p>
+    </div>
+    <span id="statusPill" class="pill">READY · 4 BITS / CHORD · 16 WELLS</span>
+  </header>
+
+  <div class="tx-bar">
+    <input id="msgInput" type="text" value="TVM HARMONIC LANGUAGE SURVIVES DOPPLER!" maxlength="64" />
+    <button id="btnTxAudio" class="primary">&#9654; Transmit &amp; Hear TVM Language</button>
+    <button id="btnTxInstant" class="amber">&#9889; Instant Benchmark</button>
+    <button id="btnStop">Stop</button>
+  </div>
+
+  <!-- Channel Impairment Sliders -->
+  <div class="card" style="margin-bottom: 14px;">
+    <div class="sliders" style="margin-bottom: 0;">
+      <div class="sg">
+        <label>Doppler / Clock Drift <span id="lblDrift">+7.5%</span></label>
+        <input id="slDrift" type="range" min="-15" max="15" step="0.5" value="7.5" />
+      </div>
+      <div class="sg">
+        <label>Channel SNR (Noise) <span id="lblSnr">+6.0 dB</span></label>
+        <input id="slSnr" type="range" min="-6" max="20" step="1" value="6" />
+      </div>
+      <div class="sg">
+        <label>Pitch Jitter (&sigma;) <span id="lblJitter">0.15 st</span></label>
+        <input id="slJitter" type="range" min="0" max="0.55" step="0.05" value="0.15" />
+      </div>
+      <div class="sg">
+        <label>Audio Symbol Rate <span id="lblRate">85 ms</span></label>
+        <input id="slRate" type="range" min="45" max="160" step="5" value="85" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Head-to-head Decoded Output -->
+  <div class="compare">
+    <div class="card">
+      <div class="card-head">
+        <h2>TVM-16 Harmonic-Ratio Decoder (&minus;&nabla;V Wells)</h2>
+        <span id="tvmStats" class="pill good">100.0% · 0 bit errors</span>
+      </div>
+      <div id="tvmOut" class="rx-box tvm">Press "Transmit &amp; Hear TVM Language" or "Instant Benchmark"...</div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h2>Standard 16-FSK Decoder (Fixed Frequencies)</h2>
+        <span id="fskStats" class="pill bad">0.0% · awaiting signal</span>
+      </div>
+      <div id="fskOut" class="rx-box fsk">Press "Transmit &amp; Hear TVM Language" or "Instant Benchmark"...</div>
+    </div>
+  </div>
+
+  <!-- Visualizations: Constellation Well Map + Live FFT Spectrum -->
+  <div class="viz-grid">
+    <div class="card">
+      <div class="card-head">
+        <h2>TVM-16 Energy-Well Constellation &amp; Hamiltonian Snap Vectors</h2>
+        <span id="constPill" class="pill">Ratio Space (q₁, q₂)</span>
+      </div>
+      <canvas id="constCanvas" width="560" height="330"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h2>Live Noisy Doppler-Shifted Spectrum (FFT)</h2>
+        <span id="specPill" class="pill">f₀ · f₁ · f₂ peaks</span>
+      </div>
+      <canvas id="specCanvas" width="480" height="330"></canvas>
+    </div>
+  </div>
+
+  <!-- 16-Symbol TVM Alphabet Strip -->
+  <div class="card">
+    <div class="card-head">
+      <h2>The TVM-16 Harmonic Alphabet (Click Any Symbol to Audition Its Chord)</h2>
+      <span class="pill">Min Well Separation: 2.00 semitones</span>
+    </div>
+    <div id="alphaGrid" class="alphabet-grid"></div>
+  </div>
+
+<script>
+(() => {
+  // Exact verified TVM-16 Codebook (matches tvm_modem_benchmark.py)
+  const CODEBOOK = [
+    { id: 0x0, d1:  3.0, d2:  7.0, name: "Minor Triad",    ratio: "1 : 6/5 : 3/2" },
+    { id: 0x1, d1:  4.0, d2:  9.5, name: "Maj3 + 6th",     ratio: "1 : 5/4 : 1.73" },
+    { id: 0x2, d1:  3.0, d2: 12.0, name: "Min3 + 8ve",     ratio: "1 : 6/5 : 2/1" },
+    { id: 0x3, d1:  4.0, d2: 15.0, name: "Maj3 + Min10",   ratio: "1 : 5/4 : 12/5" },
+    { id: 0x4, d1:  4.0, d2: 18.0, name: "Maj3 + Aug11",   ratio: "1 : 5/4 : 2.83" },
+    { id: 0x5, d1:  5.0, d2: 12.0, name: "Fourth + 8ve",   ratio: "1 : 4/3 : 2/1" },
+    { id: 0x6, d1:  7.0, d2: 10.5, name: "Fifth + Min7",   ratio: "1 : 3/2 : 1.83" },
+    { id: 0x7, d1:  7.0, d2: 14.0, name: "Stacked 5ths",   ratio: "1 : 3/2 : 9/4" },
+    { id: 0x8, d1:  7.0, d2: 17.0, name: "Fifth + 11th",   ratio: "1 : 3/2 : 8/3" },
+    { id: 0x9, d1:  7.0, d2: 20.0, name: "Fifth + 13th",   ratio: "1 : 3/2 : 3.17" },
+    { id: 0xA, d1:  9.0, d2: 12.0, name: "Maj6 + 8ve",     ratio: "1 : 5/3 : 2/1" },
+    { id: 0xB, d1:  9.5, d2: 16.0, name: "Maj6 + Maj10",   ratio: "1 : 5/3 : 5/2" },
+    { id: 0xC, d1:  9.5, d2: 19.0, name: "Maj6 + 12th",    ratio: "1 : 5/3 : 3/1" },
+    { id: 0xD, d1: 12.0, d2: 15.0, name: "8ve + Min10",    ratio: "1 : 2/1 : 12/5" },
+    { id: 0xE, d1: 12.0, d2: 18.0, name: "8ve + Aug11",    ratio: "1 : 2/1 : 2.83" },
+    { id: 0xF, d1: 12.0, d2: 21.0, name: "8ve + Maj13",    ratio: "1 : 2/1 : 10/3" },
+  ];
+
+  // DSP Constants (real radix-2 FFT + Hann-windowed time-domain waveforms)
+  const SR = 16000;
+  const N_SYM = 800; // 50 ms DSP frame
+  const FFT_N = 4096;
+  const F0_BASE = 720.0;
+  const HANN = new Float32Array(N_SYM);
+  for (let i = 0; i < N_SYM; i++) HANN[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (N_SYM - 1)));
+
+  // Standard 16-FSK carrier frequencies spanning the exact same 720..2420 Hz bandwidth
+  const FSK_FREQS = [];
+  const fTop = F0_BASE * Math.pow(2, 21 / 12);
+  for (let i = 0; i < 16; i++) FSK_FREQS.push(F0_BASE * Math.pow(fTop / F0_BASE, i / 15));
+
+  // Radix-2 Cooley-Tukey FFT (real input -> magnitude spectrum)
+  function fftMagnitude(signal) {
+    const re = new Float32Array(FFT_N);
+    const im = new Float32Array(FFT_N);
+    for (let i = 0; i < N_SYM; i++) re[i] = signal[i] * HANN[i];
+    // Bit-reversal permutation
+    for (let i = 1, j = 0; i < FFT_N; i++) {
+      let bit = FFT_N >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) { const tr = re[i]; re[i] = re[j]; re[j] = tr; }
+    }
+    for (let len = 2; len <= FFT_N; len <<= 1) {
+      const ang = (-2 * Math.PI) / len;
+      const wlenRe = Math.cos(ang), wlenIm = Math.sin(ang);
+      for (let i = 0; i < FFT_N; i += len) {
+        let wRe = 1, wIm = 0;
+        const half = len >> 1;
+        for (let j = 0; j < half; j++) {
+          const uRe = re[i + j], uIm = im[i + j];
+          const vRe = re[i + j + half] * wRe - im[i + j + half] * wIm;
+          const vIm = re[i + j + half] * wIm + im[i + j + half] * wRe;
+          re[i + j] = uRe + vRe; im[i + j] = uIm + vIm;
+          re[i + j + half] = uRe - vRe; im[i + j + half] = uIm - vIm;
+          const nwRe = wRe * wlenRe - wIm * wlenIm;
+          wIm = wRe * wlenIm + wIm * wlenRe;
+          wRe = nwRe;
+        }
+      }
+    }
+    const mag = new Float32Array(FFT_N >> 1);
+    for (let i = 0; i < mag.length; i++) mag[i] = Math.hypot(re[i], im[i]);
+    return mag;
+  }
+
+  function randn() {
+    let u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+  }
+
+  function addAWGN(sig, snrDb) {
+    let p = 0;
+    for (let i = 0; i < sig.length; i++) p += sig[i] * sig[i];
+    p /= sig.length;
+    const noiseStd = Math.sqrt(p / Math.pow(10, snrDb / 10));
+    const out = new Float32Array(sig.length);
+    for (let i = 0; i < sig.length; i++) out[i] = sig[i] + randn() * noiseStd;
+    return out;
+  }
+
+  function modTVM(sym, driftPct, jitterSemi) {
+    const c = CODEBOOK[sym];
+    const dop = 1 + driftPct / 100;
+    const f0 = F0_BASE * dop;
+    const f1 = f0 * Math.pow(2, (c.d1 + randn() * jitterSemi) / 12);
+    const f2 = f0 * Math.pow(2, (c.d2 + randn() * jitterSemi) / 12);
+    const p0 = Math.random() * 6.283, p1 = Math.random() * 6.283, p2 = Math.random() * 6.283;
+    const sig = new Float32Array(N_SYM);
+    const inv = 1 / Math.sqrt(3);
+    for (let i = 0; i < N_SYM; i++) {
+      const t = i / SR;
+      sig[i] = (Math.sin(6.2831853 * f0 * t + p0) + Math.sin(6.2831853 * f1 * t + p1) + Math.sin(6.2831853 * f2 * t + p2)) * inv * HANN[i];
+    }
+    return { sig, f0, f1, f2 };
+  }
+
+  function modFSK(sym, driftPct) {
+    const f = FSK_FREQS[sym] * (1 + driftPct / 100);
+    const ph = Math.random() * 6.283;
+    const sig = new Float32Array(N_SYM);
+    for (let i = 0; i < N_SYM; i++) sig[i] = Math.sin(6.2831853 * f * (i / SR) + ph) * HANN[i];
+    return sig;
+  }
+
+  // TVM Hamiltonian Potential Snap Decoder
+  function hamiltonianSnap(q1Obs, q2Obs) {
+    let q1 = q1Obs, q2 = q2Obs, p1 = 0, p2 = 0;
+    const sigma2 = 0.78 * 0.78;
+    const dt = 0.12, damp = Math.exp(-0.95 * dt);
+    for (let s = 0; s < 42; s++) {
+      let g1 = 0, g2 = 0;
+      for (let k = 0; k < 16; k++) {
+        const dq1 = q1 - CODEBOOK[k].d1;
+        const dq2 = q2 - CODEBOOK[k].d2;
+        const w = Math.exp(-0.5 * (dq1 * dq1 + dq2 * dq2) / sigma2) / sigma2;
+        g1 += w * dq1;
+        g2 += w * dq2;
+      }
+      p1 = (p1 - dt * g1 * 2.5) * damp;
+      p2 = (p2 - dt * g2 * 2.5) * damp;
+      q1 += dt * p1;
+      q2 += dt * p2;
+    }
+    let best = 0, bestD = 1e9;
+    for (let k = 0; k < 16; k++) {
+      const d = Math.hypot(q1 - CODEBOOK[k].d1, q2 - CODEBOOK[k].d2);
+      if (d < bestD) { bestD = d; best = k; }
+    }
+    return { sym: best, q1End: q1, q2End: q2 };
+  }
+
+  function demodTVM(rx) {
+    const spec = fftMagnitude(rx);
+    const band = new Float32Array(spec);
+    const lo = Math.floor((450 * FFT_N) / SR);
+    const hi = Math.min(band.length - 1, Math.ceil((3600 * FFT_N) / SR));
+    for (let i = 0; i < lo; i++) band[i] = 0;
+    for (let i = hi; i < band.length; i++) band[i] = 0;
+
+    const peaks = [];
+    for (let p = 0; p < 3; p++) {
+      let idx = lo, mx = -1;
+      for (let i = lo; i < hi; i++) if (band[i] > mx) { mx = band[i]; idx = i; }
+      if (mx <= 0) break;
+      let delta = 0;
+      if (idx > 0 && idx < spec.length - 1) {
+        const a = spec[idx - 1], b = spec[idx], c = spec[idx + 1];
+        const den = a - 2 * b + c;
+        if (Math.abs(den) > 1e-12) delta = Math.max(-0.5, Math.min(0.5, 0.5 * (a - c) / den));
+      }
+      const fEst = ((idx + delta) * SR) / FFT_N;
+      peaks.push(fEst);
+      const iLo = Math.max(0, Math.floor((fEst * Math.pow(2, -1.5 / 12) * FFT_N) / SR));
+      const iHi = Math.min(band.length - 1, Math.ceil((fEst * Math.pow(2, 1.5 / 12) * FFT_N) / SR));
+      for (let i = iLo; i <= iHi; i++) band[i] = 0;
+    }
+    peaks.sort((a, b) => a - b);
+    if (peaks.length < 3) return { sym: 0, q1: 0, q2: 0, peaks, spec };
+    const q1 = 12 * Math.log2(peaks[1] / peaks[0]);
+    const q2 = 12 * Math.log2(peaks[2] / peaks[0]);
+    const snap = hamiltonianSnap(q1, q2);
+    return { sym: snap.sym, q1, q2, q1End: snap.q1End, q2End: snap.q2End, peaks, spec };
+  }
+
+  function demodFSK(rx) {
+    const spec = fftMagnitude(rx);
+    let best = 0, mx = -1;
+    for (let i = 0; i < 16; i++) {
+      const idx = Math.round((FSK_FREQS[i] * FFT_N) / SR);
+      if (spec[idx] > mx) { mx = spec[idx]; best = i; }
+    }
+    return best;
+  }
+
+  // Web Audio playback for harmonic chords
+  let audioCtx = null;
+  function playChord(sym, driftPct = 0, durMs = 140) {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    audioCtx.resume();
+    const c = CODEBOOK[sym];
+    const dop = 1 + driftPct / 100;
+    const f0 = 330 * dop; // pleasant audible register (shifted by actual Doppler!)
+    const freqs = [f0, f0 * Math.pow(2, c.d1 / 12), f0 * Math.pow(2, c.d2 / 12)];
+    const now = audioCtx.currentTime;
+    const dur = durMs / 1000;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.16, now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    g.connect(audioCtx.destination);
+    for (const f of freqs) {
+      const o = audioCtx.createOscillator();
+      o.type = "triangle";
+      o.frequency.value = f;
+      o.connect(g);
+      o.start(now);
+      o.stop(now + dur + 0.02);
+    }
+  }
+
+  // Constellation & Spectrum Renderers
+  const cCanvas = document.getElementById("constCanvas");
+  const cCtx = cCanvas.getContext("2d");
+  const sCanvas = document.getElementById("specCanvas");
+  const sCtx = sCanvas.getContext("2d");
+
+  let recentPoints = [];
+
+  function drawConstellation(activeSym = -1) {
+    const W = cCanvas.width, H = cCanvas.height;
+    cCtx.fillStyle = "#060912";
+    cCtx.fillRect(0, 0, W, H);
+    const pad = 34;
+    const mapX = (q1) => pad + ((q1 - 1.5) / 12.0) * (W - 2 * pad);
+    const mapY = (q2) => H - pad - ((q2 - 5.5) / 17.0) * (H - 2 * pad);
+
+    // Subtle grid
+    cCtx.strokeStyle = "rgba(100,165,255,0.1)";
+    cCtx.lineWidth = 1;
+    for (let x = 3; x <= 12; x += 3) {
+      const px = mapX(x);
+      cCtx.beginPath(); cCtx.moveTo(px, pad - 8); cCtx.lineTo(px, H - pad + 6); cCtx.stroke();
+    }
+    for (let y = 7; y <= 21; y += 3.5) {
+      const py = mapY(y);
+      cCtx.beginPath(); cCtx.moveTo(pad - 6, py); cCtx.lineTo(W - pad + 8, py); cCtx.stroke();
+    }
+
+    // Draw 16 energy-well basins
+    for (const c of CODEBOOK) {
+      const x = mapX(c.d1), y = mapY(c.d2);
+      const isAct = c.id === activeSym;
+      const g = cCtx.createRadialGradient(x, y, 2, x, y, isAct ? 32 : 22);
+      g.addColorStop(0, isAct ? "rgba(34,229,255,0.65)" : "rgba(34,229,255,0.22)");
+      g.addColorStop(1, "rgba(34,229,255,0)");
+      cCtx.fillStyle = g;
+      cCtx.beginPath(); cCtx.arc(x, y, isAct ? 32 : 22, 0, Math.PI * 2); cCtx.fill();
+
+      cCtx.strokeStyle = isAct ? "#22e5ff" : "rgba(120,200,255,0.45)";
+      cCtx.lineWidth = isAct ? 2 : 1;
+      cCtx.beginPath(); cCtx.arc(x, y, 8, 0, Math.PI * 2); cCtx.stroke();
+
+      cCtx.fillStyle = isAct ? "#ffffff" : "#9bd8ff";
+      cCtx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+      cCtx.textAlign = "center";
+      cCtx.textBaseline = "middle";
+      cCtx.fillText(c.id.toString(16).toUpperCase(), x, y);
+    }
+
+    // Draw received noisy dots + Hamiltonian snap vectors (-grad V)
+    for (const pt of recentPoints) {
+      const x0 = mapX(pt.q1), y0 = mapY(pt.q2);
+      const x1 = mapX(CODEBOOK[pt.sym].d1), y1 = mapY(CODEBOOK[pt.sym].d2);
+      cCtx.strokeStyle = pt.ok ? "rgba(255, 196, 75, 0.72)" : "rgba(255, 92, 119, 0.85)";
+      cCtx.lineWidth = 1.5;
+      cCtx.beginPath(); cCtx.moveTo(x0, y0); cCtx.lineTo(x1, y1); cCtx.stroke();
+      cCtx.fillStyle = pt.ok ? "#ff9a2e" : "#ff5c77";
+      cCtx.beginPath(); cCtx.arc(x0, y0, 3.2, 0, Math.PI * 2); cCtx.fill();
+    }
+
+    cCtx.fillStyle = "rgba(160,185,225,0.75)";
+    cCtx.font = "600 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+    cCtx.textAlign = "left";
+    cCtx.fillText("q₁ (semitones) →", pad, H - 10);
+    cCtx.fillText("↑ q₂ (semitones)", 10, 16);
+  }
+
+  function drawSpectrum(spec, peaks = []) {
+    const W = sCanvas.width, H = sCanvas.height;
+    sCtx.fillStyle = "#060912";
+    sCtx.fillRect(0, 0, W, H);
+    if (!spec) return;
+
+    const fMin = 400, fMax = 3500;
+    const iMin = Math.floor((fMin * FFT_N) / SR);
+    const iMax = Math.min(spec.length - 1, Math.ceil((fMax * FFT_N) / SR));
+    let mx = 1e-6;
+    for (let i = iMin; i <= iMax; i++) if (spec[i] > mx) mx = spec[i];
+
+    // Spectrum trace
+    sCtx.strokeStyle = "#22e5ff";
+    sCtx.lineWidth = 1.8;
+    sCtx.beginPath();
+    for (let x = 0; x < W; x++) {
+      const f = fMin + (x / W) * (fMax - fMin);
+      const idx = Math.round((f * FFT_N) / SR);
+      const v = (spec[idx] || 0) / mx;
+      const py = H - 28 - v * (H - 58);
+      if (x === 0) sCtx.moveTo(x, py);
+      else sCtx.lineTo(x, py);
+    }
+    sCtx.stroke();
+
+    // Highlight detected 3 harmonic ratio peaks
+    const labels = ["f₀", "f₁", "f₂"];
+    peaks.forEach((pf, idx) => {
+      const px = ((pf - fMin) / (fMax - fMin)) * W;
+      sCtx.strokeStyle = idx === 0 ? "#ffffff" : (idx === 1 ? "#38e89e" : "#ff9a2e");
+      sCtx.lineWidth = 2;
+      sCtx.setLineDash([4, 3]);
+      sCtx.beginPath(); sCtx.moveTo(px, 24); sCtx.lineTo(px, H - 28); sCtx.stroke();
+      sCtx.setLineDash([]);
+      sCtx.fillStyle = sCtx.strokeStyle;
+      sCtx.font = "700 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      sCtx.textAlign = "center";
+      sCtx.fillText(`${labels[idx]} ${Math.round(pf)}Hz`, px, 16);
+    });
+
+    sCtx.fillStyle = "rgba(160,185,225,0.7)";
+    sCtx.font = "600 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+    sCtx.textAlign = "left";
+    sCtx.fillText("400 Hz", 8, H - 9);
+    sCtx.textAlign = "right";
+    sCtx.fillText("3500 Hz (Passband)", W - 8, H - 9);
+  }
+
+  // Build 16-symbol interactive alphabet strip
+  const alphaGrid = document.getElementById("alphaGrid");
+  CODEBOOK.forEach((c) => {
+    const el = document.createElement("div");
+    el.className = "sym-chip";
+    el.dataset.sym = c.id;
+    el.innerHTML = `<div class="hex">0x${c.id.toString(16).toUpperCase()}</div><div class="nm">${c.name}</div><div class="rt">${c.ratio}</div>`;
+    el.addEventListener("click", () => {
+      const drift = parseFloat(document.getElementById("slDrift").value);
+      playChord(c.id, drift, 260);
+      highlightChip(c.id);
+      drawConstellation(c.id);
+    });
+    alphaGrid.appendChild(el);
+  });
+
+  function highlightChip(id) {
+    document.querySelectorAll(".sym-chip").forEach((el) => {
+      el.classList.toggle("active", Number(el.dataset.sym) === id);
+    });
+  }
+
+  // Encoding / Decoding helpers
+  function strToNibbles(str) {
+    const out = [];
+    for (let i = 0; i < str.length; i++) {
+      const b = str.charCodeAt(i) & 0xFF;
+      out.push((b >> 4) & 0xF, b & 0xF);
+    }
+    return out;
+  }
+
+  function nibblesToHtml(origStr, nibs) {
+    let html = "";
+    for (let i = 0; i + 1 < nibs.length; i += 2) {
+      const b = ((nibs[i] & 0xF) << 4) | (nibs[i + 1] & 0xF);
+      const ch = (b >= 32 && b <= 126) ? String.fromCharCode(b) : "·";
+      const origCh = origStr[i >> 1] || "";
+      const safe = ch.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      if (ch === origCh) html += safe;
+      else html += `<span class="char-err">${safe}</span>`;
+    }
+    return html;
+  }
+
+  function countBitErrors(a, b) {
+    let errs = 0;
+    for (let i = 0; i < a.length; i++) {
+      let x = (a[i] ^ b[i]) & 0xF;
+      while (x) { errs += x & 1; x >>= 1; }
+    }
+    return errs;
+  }
+
+  // Live transmission runner
+  let txTimer = null;
+  function stopTx() {
+    if (txTimer) { clearTimeout(txTimer); txTimer = null; }
+    document.getElementById("statusPill").textContent = "READY · 4 BITS / CHORD · 16 WELLS";
+  }
+
+  function runTransmission(withAudio) {
+    stopTx();
+    const msg = document.getElementById("msgInput").value || "TVM!";
+    const txNibs = strToNibbles(msg);
+    const drift = parseFloat(document.getElementById("slDrift").value);
+    const snr = parseFloat(document.getElementById("slSnr").value);
+    const jitter = parseFloat(document.getElementById("slJitter").value);
+    const stepMs = parseInt(document.getElementById("slRate").value, 10);
+
+    const rxTvm = [], rxFsk = [];
+    recentPoints = [];
+    let idx = 0;
+
+    function processOne() {
+      const sym = txNibs[idx];
+      const { sig } = modTVM(sym, drift, jitter);
+      const noisyTvm = addAWGN(sig, snr);
+      const decTvm = demodTVM(noisyTvm);
+
+      const noisyFsk = addAWGN(modFSK(sym, drift), snr);
+      const decFsk = demodFSK(noisyFsk);
+
+      rxTvm.push(decTvm.sym);
+      rxFsk.push(decFsk);
+      recentPoints.push({ q1: decTvm.q1, q2: decTvm.q2, sym: decTvm.sym, ok: decTvm.sym === sym });
+      if (recentPoints.length > 64) recentPoints.shift();
+
+      if (withAudio) {
+        playChord(sym, drift, Math.max(60, stepMs * 0.92));
+        highlightChip(decTvm.sym);
+        drawConstellation(decTvm.sym);
+        drawSpectrum(decTvm.spec, decTvm.peaks);
+        updateStats();
+        document.getElementById("statusPill").textContent = `TX CHORD ${idx + 1}/${txNibs.length} · 0x${sym.toString(16).toUpperCase()} (${CODEBOOK[sym].name})`;
+      } else if (idx === txNibs.length - 1) {
+        highlightChip(decTvm.sym);
+        drawConstellation(decTvm.sym);
+        drawSpectrum(decTvm.spec, decTvm.peaks);
+      }
+    }
+
+    function updateStats() {
+      const n = rxTvm.length;
+      const tvmOk = rxTvm.filter((v, i) => v === txNibs[i]).length;
+      const fskOk = rxFsk.filter((v, i) => v === txNibs[i]).length;
+      const tvmBitErr = countBitErrors(txNibs.slice(0, n), rxTvm);
+      const fskBitErr = countBitErrors(txNibs.slice(0, n), rxFsk);
+
+      const tvmPct = (100 * tvmOk / n).toFixed(1);
+      const fskPct = (100 * fskOk / n).toFixed(1);
+
+      document.getElementById("tvmOut").innerHTML = nibblesToHtml(msg, rxTvm) || "&nbsp;";
+      document.getElementById("fskOut").innerHTML = nibblesToHtml(msg, rxFsk) || "&nbsp;";
+
+      const ts = document.getElementById("tvmStats");
+      ts.textContent = `${tvmPct}% · ${tvmBitErr} bit errors`;
+      ts.className = "pill " + (tvmOk === n ? "good" : "bad");
+
+      const fs = document.getElementById("fskStats");
+      fs.textContent = `${fskPct}% · ${fskBitErr} bit errors`;
+      fs.className = "pill " + (fskOk === n ? "good" : "bad");
+    }
+
+    if (!withAudio) {
+      for (idx = 0; idx < txNibs.length; idx++) processOne();
+      updateStats();
+      document.getElementById("statusPill").textContent = `DONE · ${txNibs.length} CHORDS (${txNibs.length * 4} BITS)`;
+      return;
+    }
+
+    function tick() {
+      if (idx >= txNibs.length) {
+        document.getElementById("statusPill").textContent = `DONE · ${txNibs.length} CHORDS (${txNibs.length * 4} BITS)`;
+        txTimer = null;
+        return;
+      }
+      processOne();
+      idx++;
+      txTimer = setTimeout(tick, stepMs);
+    }
+    tick();
+  }
+
+  // Bind UI controls
+  document.getElementById("btnTxAudio").addEventListener("click", () => runTransmission(true));
+  document.getElementById("btnTxInstant").addEventListener("click", () => runTransmission(false));
+  document.getElementById("btnStop").addEventListener("click", stopTx);
+
+  const syncSliders = () => {
+    const d = parseFloat(document.getElementById("slDrift").value);
+    const s = parseFloat(document.getElementById("slSnr").value);
+    const j = parseFloat(document.getElementById("slJitter").value);
+    const r = parseInt(document.getElementById("slRate").value, 10);
+    document.getElementById("lblDrift").textContent = `${d >= 0 ? "+" : ""}${d.toFixed(1)}%`;
+    document.getElementById("lblSnr").textContent = `${s >= 0 ? "+" : ""}${s.toFixed(1)} dB`;
+    document.getElementById("lblJitter").textContent = `${j.toFixed(2)} st`;
+    document.getElementById("lblRate").textContent = `${r} ms`;
+  };
+  ["slDrift", "slSnr", "slJitter", "slRate"].forEach((id) => {
+    document.getElementById(id).addEventListener("input", () => {
+      syncSliders();
+      runTransmission(false);
+    });
+  });
+
+  syncSliders();
+  drawConstellation();
+  // Run initial silent benchmark immediately so the screen wakes up populated with real live proof!
+  runTransmission(false);
+})();
+</script>
+</body>
+</html>

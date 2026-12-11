@@ -1,0 +1,148 @@
+{
+  "circle_map_K": 0.88,
+  "tongues": [
+    {
+      "name": "Unison",
+      "ratio": "1:1",
+      "p": 1,
+      "q": 1,
+      "euler_E": 1,
+      "tvm_V": -1.0,
+      "huron": 9.0,
+      "tongue_width_circle_map": 0.28
+    },
+    {
+      "name": "Octave",
+      "ratio": "2:1",
+      "p": 2,
+      "q": 1,
+      "euler_E": 3,
+      "tvm_V": -0.2475,
+      "huron": 8.5,
+      "tongue_width_circle_map": 0.28
+    },
+    {
+      "name": "Fifth",
+      "ratio": "3:2",
+      "p": 3,
+      "q": 2,
+      "euler_E": 4,
+      "tvm_V": -0.1717,
+      "huron": 7.59,
+      "tongue_width_circle_map": 0.058147
+    },
+    {
+      "name": "Fourth",
+      "ratio": "4:3",
+      "p": 4,
+      "q": 3,
+      "euler_E": 5,
+      "tvm_V": -0.1293,
+      "huron": 6.35,
+      "tongue_width_circle_map": 0.02142
+    },
+    {
+      "name": "Maj 3rd",
+      "ratio": "5:4",
+      "p": 5,
+      "q": 4,
+      "euler_E": 7,
+      "tvm_V": -0.0843,
+      "huron": 5.89,
+      "tongue_width_circle_map": 0.010127
+    },
+    {
+      "name": "Min 3rd",
+      "ratio": "6:5",
+      "p": 6,
+      "q": 5,
+      "euler_E": 8,
+      "tvm_V": -0.0711,
+      "huron": 5.05,
+      "tongue_width_circle_map": 0.00546
+    },
+    {
+      "name": "Maj 6th",
+      "ratio": "5:3",
+      "p": 5,
+      "q": 3,
+      "euler_E": 9,
+      "tvm_V": -0.0613,
+      "huron": 5.22,
+      "tongue_width_circle_map": 0.02142
+    },
+    {
+      "name": "Maj 2nd",
+      "ratio": "9:8",
+      "p": 9,
+      "q": 8,
+      "euler_E": 9,
+      "tvm_V": -0.0613,
+      "huron": 2.53,
+      "tongue_width_circle_map": 0.001493
+    },
+    {
+      "name": "Min 6th",
+      "ratio": "8:5",
+      "p": 8,
+      "q": 5,
+      "euler_E": 10,
+      "tvm_V": -0.0536,
+      "huron": 4.76,
+      "tongue_width_circle_map": 0.005693
+    },
+    {
+      "name": "Min 7th",
+      "ratio": "16:9",
+      "p": 16,
+      "q": 9,
+      "euler_E": 10,
+      "tvm_V": -0.0536,
+      "huron": 2.16,
+      "tongue_width_circle_map": 0.00126
+    },
+    {
+      "name": "Maj 7th",
+      "ratio": "15:8",
+      "p": 15,
+      "q": 8,
+      "euler_E": 12,
+      "tvm_V": -0.0425,
+      "huron": 1.24,
+      "tongue_width_circle_map": 0.001493
+    },
+    {
+      "name": "Min 2nd",
+      "ratio": "16:15",
+      "p": 16,
+      "q": 15,
+      "euler_E": 13,
+      "tvm_V": -0.0384,
+      "huron": 1.5,
+      "tongue_width_circle_map": 0.000467
+    },
+    {
+      "name": "Tritone",
+      "ratio": "45:32",
+      "p": 45,
+      "q": 32,
+      "euler_E": 14,
+      "tvm_V": -0.0349,
+      "huron": 1.28,
+      "tongue_width_circle_map": 0.00084
+    }
+  ],
+  "spearman_tongue_vs_tvm": 0.9129,
+  "spearman_tongue_vs_huron": 0.9352,
+  "vdp_lock_bandwidths_rad_s": {
+    "1:1 (Unison)": 0.7757,
+    "3:2 (Fifth)": 0.0473,
+    "2:1 (Octave)": 0.0946,
+    "3:1 (Twelfth)": 0.0851
+  },
+  "state_switching": {
+    "total_transitions": 250,
+    "weak_periodic_success_pct": 0.0,
+    "dc_quench_success_pct": 100.0
+  }
+}

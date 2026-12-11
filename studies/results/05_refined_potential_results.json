@@ -1,0 +1,157 @@
+{
+  "euler_fixed_n1271": {
+    "spearman_rs": 0.9614,
+    "r2": 0.4023
+  },
+  "euler_free_n": {
+    "best_n": 0.1,
+    "spearman_rs": 0.9614,
+    "r2": 0.739
+  },
+  "arnold_tongue_log": {
+    "spearman_rs": 0.9352,
+    "r2": 0.9391
+  },
+  "sec53_harmonic_field": {
+    "lambda": 3.693,
+    "spearman_rs": 0.6813,
+    "r2": 0.557
+  },
+  "tvm_hybrid_lnE_rough": {
+    "lambda": 2.8,
+    "spearman_rs": 0.9451,
+    "r2": 0.7949
+  },
+  "intervals": [
+    {
+      "name": "Unison",
+      "ratio": "1:1",
+      "euler_E": 1,
+      "huron": 9.0,
+      "coincidence": 1.0,
+      "roughness": 0.0013,
+      "field_pred": 9.82,
+      "hybrid_pred": 10.77
+    },
+    {
+      "name": "Octave",
+      "ratio": "2:1",
+      "euler_E": 3,
+      "huron": 8.5,
+      "coincidence": 0.4018,
+      "roughness": 0.0015,
+      "field_pred": 7.2,
+      "hybrid_pred": 7.64
+    },
+    {
+      "name": "Fifth",
+      "ratio": "3:2",
+      "euler_E": 4,
+      "huron": 7.59,
+      "coincidence": 0.0923,
+      "roughness": 0.0244,
+      "field_pred": 5.48,
+      "hybrid_pred": 6.64
+    },
+    {
+      "name": "Fourth",
+      "ratio": "4:3",
+      "euler_E": 5,
+      "huron": 6.35,
+      "coincidence": 0.0382,
+      "roughness": 0.0602,
+      "field_pred": 4.66,
+      "hybrid_pred": 5.72
+    },
+    {
+      "name": "Maj 3rd",
+      "ratio": "5:4",
+      "euler_E": 7,
+      "huron": 5.89,
+      "coincidence": 0.0171,
+      "roughness": 0.0999,
+      "field_pred": 3.93,
+      "hybrid_pred": 4.44
+    },
+    {
+      "name": "Maj 6th",
+      "ratio": "5:3",
+      "euler_E": 9,
+      "huron": 5.22,
+      "coincidence": 0.0246,
+      "roughness": 0.0428,
+      "field_pred": 4.88,
+      "hybrid_pred": 4.18
+    },
+    {
+      "name": "Min 3rd",
+      "ratio": "6:5",
+      "euler_E": 8,
+      "huron": 5.05,
+      "coincidence": 0.0104,
+      "roughness": 0.1348,
+      "field_pred": 3.34,
+      "hybrid_pred": 3.78
+    },
+    {
+      "name": "Min 6th",
+      "ratio": "8:5",
+      "euler_E": 10,
+      "huron": 4.76,
+      "coincidence": 0.0071,
+      "roughness": 0.0457,
+      "field_pred": 4.76,
+      "hybrid_pred": 3.86
+    },
+    {
+      "name": "Maj 2nd",
+      "ratio": "9:8",
+      "euler_E": 9,
+      "huron": 2.53,
+      "coincidence": 0.0015,
+      "roughness": 0.2008,
+      "field_pred": 2.23,
+      "hybrid_pred": 2.92
+    },
+    {
+      "name": "Min 7th",
+      "ratio": "16:9",
+      "euler_E": 10,
+      "huron": 2.16,
+      "coincidence": 0.0035,
+      "roughness": 0.0666,
+      "field_pred": 4.41,
+      "hybrid_pred": 3.69
+    },
+    {
+      "name": "Min 2nd",
+      "ratio": "16:15",
+      "euler_E": 13,
+      "huron": 1.5,
+      "coincidence": 0.0,
+      "roughness": 0.2274,
+      "field_pred": 1.8,
+      "hybrid_pred": 1.66
+    },
+    {
+      "name": "Tritone",
+      "ratio": "45:32",
+      "euler_E": 14,
+      "huron": 1.28,
+      "coincidence": 0.0076,
+      "roughness": 0.0559,
+      "field_pred": 4.6,
+      "hybrid_pred": 2.82
+    },
+    {
+      "name": "Maj 7th",
+      "ratio": "15:8",
+      "euler_E": 12,
+      "huron": 1.24,
+      "coincidence": 0.0,
+      "roughness": 0.0927,
+      "field_pred": 3.97,
+      "hybrid_pred": 2.96
+    }
+  ]
+}

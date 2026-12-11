@@ -1,0 +1,17 @@
+{
+  "train_samples": 10000,
+  "val_samples": 1500,
+  "extreme_samples": 1500,
+  "train_seconds": 0.31,
+  "inference_us_per_symbol": 0.17,
+  "mixed_harsh_room": {
+    "matched_filter_pct": 82.07,
+    "neural_tvm_pct": 82.73,
+    "gain_pct": 0.66
+  },
+  "extreme_jammed_notched_room": {
+    "matched_filter_pct": 47.27,
+    "neural_tvm_pct": 46.33,
+    "gain_pct": -0.94
+  }
+}

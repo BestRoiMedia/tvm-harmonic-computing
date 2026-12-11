@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TVM Hamiltonian Wave Computer — Interactive Lab</title>
+<style>
+  :root {
+    --bg: #070a12;
+    --panel: #0e1422;
+    --panel-2: #121a2d;
+    --border: rgba(110, 175, 255, 0.16);
+    --text: #e6eefc;
+    --muted: #8ea1c4;
+    --cyan: #22e5ff;
+    --sapphire: #3b82f6;
+    --amber: #ff9a2e;
+    --magenta: #f056c7;
+    --green: #38e89e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 20% 0%, #101933 0%, var(--bg) 62%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    min-height: 100vh;
+    padding: 18px 22px 28px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .title-wrap h1 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: linear-gradient(90deg, #ffffff, var(--cyan), var(--amber));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .title-wrap p {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  button {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 13px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  button:hover {
+    border-color: rgba(34, 229, 255, 0.55);
+    background: #17233c;
+    transform: translateY(-1px);
+  }
+  button.primary {
+    background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    border-color: rgba(120, 220, 255, 0.5);
+    color: #fff;
+  }
+  button.primary.active {
+    background: linear-gradient(135deg, #10b981, #059669);
+    border-color: rgba(80, 255, 190, 0.6);
+  }
+  button.amber {
+    background: linear-gradient(135deg, rgba(255, 154, 46, 0.22), rgba(240, 86, 199, 0.16));
+    border-color: rgba(255, 154, 46, 0.5);
+    color: #ffd09b;
+  }
+  button.amber:hover {
+    background: linear-gradient(135deg, rgba(255, 154, 46, 0.36), rgba(240, 86, 199, 0.25));
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(380px, 1.12fr) minmax(360px, 1fr);
+    gap: 16px;
+    align-items: start;
+  }
+  @media (max-width: 980px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: linear-gradient(180deg, rgba(18, 26, 45, 0.92), rgba(11, 16, 28, 0.96));
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+  }
+  .card-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .card-title h2 {
+    font-size: 0.88rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #b7c9ea;
+  }
+  .badge {
+    font-size: 0.72rem;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(34, 229, 255, 0.12);
+    border: 1px solid rgba(34, 229, 255, 0.35);
+    color: var(--cyan);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .badge.ridge {
+    background: rgba(255, 154, 46, 0.16);
+    border-color: rgba(255, 154, 46, 0.5);
+    color: var(--amber);
+  }
+
+  .canvas-box {
+    position: relative;
+    width: 100%;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #060912;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  #landscapeCanvas {
+    aspect-ratio: 1 / 1;
+    cursor: crosshair;
+  }
+
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 10px;
+  }
+  .preset-row button {
+    padding: 6px 10px;
+    font-size: 0.76rem;
+  }
+
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .telemetry {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .metric {
+    background: rgba(6, 10, 20, 0.75);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 9px;
+    padding: 8px 10px;
+  }
+  .metric .label {
+    font-size: 0.67rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .metric .val {
+    font-size: 0.96rem;
+    font-weight: 700;
+    margin-top: 3px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #fff;
+  }
+  .metric .val.cyan { color: var(--cyan); }
+  .metric .val.amber { color: var(--amber); }
+  .metric .val.green { color: var(--green); }
+
+  .viz-split {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 12px;
+    align-items: center;
+  }
+  @media (max-width: 620px) {
+    .viz-split { grid-template-columns: 1fr; }
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .slider-group label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.74rem;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .slider-group label span {
+    color: var(--cyan);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--cyan);
+  }
+
+  .wells-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .well-cell {
+    background: rgba(7, 11, 22, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 9px 10px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .well-cell:hover {
+    border-color: rgba(34, 229, 255, 0.45);
+  }
+  .well-cell.locked {
+    border-color: var(--cyan);
+    background: radial-gradient(circle at 50% 0%, rgba(34, 229, 255, 0.22), rgba(7, 11, 22, 0.92));
+    box-shadow: 0 0 18px rgba(34, 229, 255, 0.22);
+  }
+  .well-cell .w-id {
+    font-size: 0.66rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .well-cell .w-name {
+    font-size: 0.86rem;
+    font-weight: 700;
+    margin-top: 2px;
+    color: #fff;
+  }
+  .well-cell .w-ratio {
+    font-size: 0.72rem;
+    color: var(--cyan);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    margin-top: 2px;
+  }
+
+  .log-box {
+    background: rgba(5, 8, 16, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 9px;
+    padding: 8px 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.72rem;
+    color: #a9bee3;
+    max-height: 92px;
+    overflow-y: auto;
+    line-height: 1.5;
+    margin-top: 10px;
+  }
+  .hint {
+    font-size: 0.74rem;
+    color: var(--muted);
+    margin-top: 8px;
+    line-height: 1.4;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="title-wrap">
+      <h1>TVM Hamiltonian Wave Computer</h1>
+      <p>Symplectic chord dynamics on T*Q &nbsp;·&nbsp; V(q) = &Sigma; &minus;&alpha;<sub>i</sub>&alpha;<sub>j</sub> / E(f<sub>i</sub>, f<sub>j</sub>)<sup>n</sup> &nbsp;·&nbsp; Non-binary computing via harmonic energy wells &amp; voltage waveforms</p>
+    </div>
+    <div class="header-actions">
+      <button id="micBtn" class="amber">&#127908; Live Room Mic Analyzer</button>
+      <button id="audioBtn" class="primary">Enable Live Harmonic Audio</button>
+      <button id="pauseBtn">Pause Physics</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- LEFT: 2D TVM Potential Landscape -->
+    <div class="card">
+      <div class="card-title">
+        <h2>TVM Potential Landscape V(&theta;<sub>1</sub>, &theta;<sub>2</sub>) on Chord Torus T&sup2;</h2>
+        <span id="stateBadge" class="badge">Major Triad Well</span>
+      </div>
+      <div class="canvas-box">
+        <canvas id="landscapeCanvas" width="600" height="600"></canvas>
+      </div>
+      <div class="preset-row">
+        <button data-preset="tritone">Tritone Ridge &rarr; Fifth</button>
+        <button data-preset="dom7">Dom7 Tension &rarr; Major Triad</button>
+        <button data-preset="cluster">Min2 Cluster &rarr; Minor Triad</button>
+        <button data-preset="orbit">Symplectic Orbit (&gamma; = 0)</button>
+      </div>
+      <div class="telemetry">
+        <div class="metric">
+          <div class="label">Potential V(q)</div>
+          <div id="valV" class="val cyan">-0.385</div>
+        </div>
+        <div class="metric">
+          <div class="label">Kinetic K(p)</div>
+          <div id="valK" class="val">0.000</div>
+        </div>
+        <div class="metric">
+          <div class="label">Hamiltonian H</div>
+          <div id="valH" class="val green">-0.385</div>
+        </div>
+        <div class="metric">
+          <div class="label">Force |&nabla;V|</div>
+          <div id="valF" class="val amber">0.000</div>
+        </div>
+      </div>
+      <p class="hint">
+        <strong>Click or drag anywhere</strong> on the chord torus to inject a 3-tone chord (Root C4 + &theta;<sub>1</sub> + &theta;<sub>2</sub>).
+        Deep cyan wells = consonant attractors; glowing amber ridges = tritone / dissonant high-energy states.
+      </p>
+    </div>
+
+    <!-- RIGHT: Oscilloscope + Pitch Circle + Wave Computer -->
+    <div class="stack">
+      <div class="card">
+        <div class="card-title">
+          <h2>Live Harmonic Voltage Waveform &eta;(t) &amp; Pitch Circle S&sup1;</h2>
+          <span id="freqReadout" class="badge">261.6 · 329.6 · 392.0 Hz</span>
+        </div>
+        <div class="viz-split">
+          <div class="canvas-box">
+            <canvas id="scopeCanvas" width="460" height="220"></canvas>
+          </div>
+          <div class="canvas-box">
+            <canvas id="circleCanvas" width="240" height="220"></canvas>
+          </div>
+        </div>
+        <div class="controls">
+          <div class="slider-group">
+            <label>TVM Exponent <i>n</i> <span id="lblN">1.271</span></label>
+            <input id="sliderN" type="range" min="0.60" max="2.40" step="0.01" value="1.271" />
+          </div>
+          <div class="slider-group">
+            <label>Damping &gamma; <span id="lblG">0.65</span></label>
+            <input id="sliderG" type="range" min="0.00" max="1.80" step="0.02" value="0.65" />
+          </div>
+          <div class="slider-group">
+            <label>Harmonics <i>k</i> <span id="lblK">6</span></label>
+            <input id="sliderK" type="range" min="1" max="10" step="1" value="6" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Non-Binary TVM Wave Computer -->
+      <div class="card">
+        <div class="card-title">
+          <h2>Non-Binary Wave Memory &amp; Dissonant State Transitions</h2>
+          <span id="wellReadout" class="badge">STATE: WELL 2</span>
+        </div>
+        <div class="wells-grid">
+          <div class="well-cell" data-well="0">
+            <div class="w-id">State 0</div>
+            <div class="w-name">Unison / 8ve</div>
+            <div class="w-ratio">1:1 · 2:1</div>
+          </div>
+          <div class="well-cell" data-well="1">
+            <div class="w-id">State 1</div>
+            <div class="w-name">Open Fifth</div>
+            <div class="w-ratio">1:1 · 3:2</div>
+          </div>
+          <div class="well-cell locked" data-well="2">
+            <div class="w-id">State 2</div>
+            <div class="w-name">Major Triad</div>
+            <div class="w-ratio">4:5:6</div>
+          </div>
+          <div class="well-cell" data-well="3">
+            <div class="w-id">State 3</div>
+            <div class="w-name">Minor Triad</div>
+            <div class="w-ratio">10:12:15</div>
+          </div>
+        </div>
+        <div class="preset-row" style="margin-top: 0;">
+          <button id="btnTritoneKick" class="amber">&#9889; Inject Tritone Trigger Pulse</button>
+          <button id="btnCycleState" class="amber">&#8635; Flip to Next Harmonic Well</button>
+          <button id="btnResolveNow">Drop at Random Tension</button>
+        </div>
+        <div id="waveLog" class="log-box">
+          [TVM-WAVE] Initialized harmonic memory in WELL 2 (Major Triad 4:5:6). No binary gates — state held by potential minimum V(q).
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // Exact Euler Consonance Scores from Table 1 of paper1_hamiltonian_tvm101-doi.docx
+  const EULER = [1, 13, 9, 8, 7, 5, 14, 4, 10, 9, 10, 12];
+  const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  const BASE_FREQ = 261.6256; // C4 (Hz)
+
+  // State parameters
+  let nExp = 1.271;
+  let gamma = 0.65;
+  let harmonicsK = 6;
+  let paused = false;
+
+  // Dynamic state on T*Q: (q1, q2) in [0, 12), momenta (p1, p2)
+  let q1 = 4.0, q2 = 7.0;
+  let p1 = 0.0, p2 = 0.0;
+  let trail = [];
+  let isDragging = false;
+  let wavePhase = 0;
+
+  // Harmonic memory wells (4 non-binary attractor states)
+  const WELLS = [
+    { id: 0, name: "Unison / 8ve", q1: 0.0, q2: 0.0, ratio: "1:1 · 2:1" },
+    { id: 1, name: "Open Fifth",   q1: 7.0, q2: 0.0, ratio: "1:1 · 3:2" },
+    { id: 2, name: "Major Triad",  q1: 4.0, q2: 7.0, ratio: "4:5:6" },
+    { id: 3, name: "Minor Triad",  q1: 3.0, q2: 7.0, ratio: "10:12:15" },
+  ];
+  let lastLockedWell = 2;
+
+  // Potential V_dyad(d) on pitch-class circle S^1 (mod 12)
+  function dyadV(semi) {
+    const d = ((semi % 12) + 12) % 12;
+    const baseRidge = -1.0 / Math.pow(14, nExp); // Tritone baseline
+    let sum = 0;
+    const sigma = 0.36;
+    for (let k = 0; k < 12; k++) {
+      const Ek = EULER[k];
+      const vk = (k === 0) ? -0.28 : (-1.0 / Math.pow(Ek, nExp));
+      const depth = vk - baseRidge;
+      let diff = Math.abs(d - k);
+      if (diff > 6) diff = 12 - diff;
+      const w = sigma * (k === 0 || k === 5 || k === 7 ? 1.28 : (k === 3 || k === 4 || k === 8 || k === 9 ? 1.05 : 0.80));
+      sum += depth * Math.exp(-0.5 * (diff / w) * (diff / w));
+    }
+    return baseRidge + sum;
+  }
+
+  function triadV(a, b) {
+    return dyadV(a) + dyadV(b) + dyadV(b - a);
+  }
+
+  function triadGrad(a, b) {
+    const eps = 1e-3;
+    const g1 = (triadV(a + eps, b) - triadV(a - eps, b)) / (2 * eps);
+    const g2 = (triadV(a, b + eps) - triadV(a, b - eps)) / (2 * eps);
+    return [g1, g2];
+  }
+
+  // Colormap matching our Blender TVM renders
+  function energyRGB(t) {
+    t = Math.max(0, Math.min(1, t));
+    const stops = [
+      [0.00, [10, 235, 255]],
+      [0.24, [15, 92, 240]],
+      [0.50, [34, 24, 108]],
+      [0.74, [136, 22, 122]],
+      [0.89, [245, 86, 18]],
+      [1.00, [255, 206, 56]],
+    ];
+    for (let i = 0; i < stops.length - 1; i++) {
+      const [t0, c0] = stops[i];
+      const [t1, c1] = stops[i + 1];
+      if (t <= t1) {
+        const u = (t - t0) / (t1 - t0 + 1e-9);
+        return [
+          Math.round(c0[0] + u * (c1[0] - c0[0])),
+          Math.round(c0[1] + u * (c1[1] - c0[1])),
+          Math.round(c0[2] + u * (c1[2] - c0[2])),
+        ];
+      }
+    }
+    return [255, 206, 56];
+  }
+
+  // Pre-rendered heatmap canvas for crisp 60fps overlay
+  const lCanvas = document.getElementById("landscapeCanvas");
+  const lCtx = lCanvas.getContext("2d");
+  const heatBuffer = document.createElement("canvas");
+  heatBuffer.width = 240;
+  heatBuffer.height = 240;
+  const heatCtx = heatBuffer.getContext("2d");
+
+  function rebuildHeatmap() {
+    const W = heatBuffer.width, H = heatBuffer.height;
+    const vals = new Float32Array(W * H);
+    let vmin = 1e9, vmax = -1e9;
+    for (let j = 0; j < H; j++) {
+      const t2 = ((H - 1 - j) / (H - 1)) * 12;
+      for (let i = 0; i < W; i++) {
+        const t1 = (i / (W - 1)) * 12;
+        const v = triadV(t1, t2);
+        vals[j * W + i] = v;
+        if (v < vmin) vmin = v;
+        if (v > vmax) vmax = v;
+      }
+    }
+    const img = heatCtx.createImageData(W, H);
+    for (let idx = 0; idx < W * H; idx++) {
+      const t = (vals[idx] - vmin) / (vmax - vmin + 1e-9);
+      const [r, g, b] = energyRGB(t);
+      // Subtle contour lines every 0.08 energy step
+      const contour = Math.abs(((t * 14) % 1) - 0.5) < 0.03 ? 0.14 : 0.0;
+      img.data[idx * 4 + 0] = Math.min(255, r + contour * 255);
+      img.data[idx * 4 + 1] = Math.min(255, g + contour * 255);
+      img.data[idx * 4 + 2] = Math.min(255, b + contour * 255);
+      img.data[idx * 4 + 3] = 255;
+    }
+    heatCtx.putImageData(img, 0, 0);
+  }
+  rebuildHeatmap();
+
+  // Web Audio Harmonic Field Synthesizer (Equation 5.3: sum alpha / k^n * sin(k w t))
+  let audioCtx = null;
+  let audioEnabled = false;
+  let oscs = [];
+  let masterGain = null;
+
+  function buildHarmonicWave(ctx) {
+    const len = 16;
+    const real = new Float32Array(len);
+    const imag = new Float32Array(len);
+    for (let k = 1; k <= Math.min(harmonicsK, len - 1); k++) {
+      imag[k] = 1.0 / Math.pow(k, nExp);
+    }
+    return ctx.createPeriodicWave(real, imag, { disableNormalization: false });
+  }
+
+  function updateAudioWaveShape() {
+    if (!audioCtx || !oscs.length) return;
+    const pw = buildHarmonicWave(audioCtx);
+    for (const o of oscs) o.setPeriodicWave(pw);
+  }
+
+  function toggleAudio() {
+    const btn = document.getElementById("audioBtn");
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.0;
+      masterGain.connect(audioCtx.destination);
+      const pw = buildHarmonicWave(audioCtx);
+      for (let i = 0; i < 3; i++) {
+        const osc = audioCtx.createOscillator();
+        osc.setPeriodicWave(pw);
+        const g = audioCtx.createGain();
+        g.gain.value = i === 0 ? 0.36 : 0.32;
+        osc.connect(g);
+        g.connect(masterGain);
+        osc.start();
+        oscs.push(osc);
+      }
+    }
+    audioEnabled = !audioEnabled;
+    if (audioEnabled) {
+      audioCtx.resume();
+      masterGain.gain.setTargetAtTime(0.28, audioCtx.currentTime, 0.06);
+      btn.textContent = "Harmonic Audio: ON";
+      btn.classList.add("active");
+    } else {
+      masterGain.gain.setTargetAtTime(0.0, audioCtx.currentTime, 0.06);
+      btn.textContent = "Enable Live Harmonic Audio";
+      btn.classList.remove("active");
+    }
+  }
+
+  function updateAudioFreqs() {
+    if (!audioCtx || !oscs.length) return;
+    const f0 = BASE_FREQ;
+    const f1 = BASE_FREQ * Math.pow(2, q1 / 12);
+    const f2 = BASE_FREQ * Math.pow(2, q2 / 12);
+    const now = audioCtx.currentTime;
+    oscs[0].frequency.setTargetAtTime(f0, now, 0.025);
+    oscs[1].frequency.setTargetAtTime(f1, now, 0.025);
+    oscs[2].frequency.setTargetAtTime(f2, now, 0.025);
+  }
+
+  function appendLog(msg) {
+    const box = document.getElementById("waveLog");
+    const line = document.createElement("div");
+    line.textContent = msg;
+    box.appendChild(line);
+    while (box.children.length > 24) box.removeChild(box.firstChild);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function torusDist(a1, a2, b1, b2) {
+    let d1 = Math.abs((((a1 - b1) % 12) + 12) % 12);
+    if (d1 > 6) d1 = 12 - d1;
+    let d2 = Math.abs((((a2 - b2) % 12) + 12) % 12);
+    if (d2 > 6) d2 = 12 - d2;
+    return Math.hypot(d1, d2);
+  }
+
+  function detectHarmonicWell() {
+    // Check both (q1, q2) and symmetric permutation (q2, q1) on the orbifold Q!
+    let best = null, bestD = 999;
+    for (const w of WELLS) {
+      const d = Math.min(torusDist(q1, q2, w.q1, w.q2), torusDist(q2, q1, w.q1, w.q2));
+      if (d < bestD) { bestD = d; best = w; }
+    }
+    return bestD < 0.72 ? best : null;
+  }
+
+  // Live Room Microphone TVM Analyzer (80 Hz - 3600 Hz real-world sound -> TVM landscape!)
+  let micStream = null;
+  let micAnalyser = null;
+  let micFreqDb = null;
+  let micTimeBuf = null;
+  let micMode = false;
+  let roomRootMidi = 60; // tracks live root pitch class (0..11) for accurate note names on S^1!
+
+  async function toggleMicMode() {
+    const btn = document.getElementById("micBtn");
+    if (micMode) {
+      micMode = false;
+      if (micStream) micStream.getTracks().forEach((t) => t.stop());
+      micStream = null;
+      btn.textContent = "🎤 Live Room Mic Analyzer";
+      btn.className = "amber";
+      appendLog("[MIC] Live Room Analyzer OFF — Hamilton's equations taking over from current room chord!");
+      return;
+    }
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      await audioCtx.resume();
+      // Mute synth output while mic is listening to prevent speaker feedback
+      if (audioEnabled) toggleAudio();
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      });
+      const src = audioCtx.createMediaStreamSource(micStream);
+      micAnalyser = audioCtx.createAnalyser();
+      micAnalyser.fftSize = 8192; // ~5.8 Hz bin resolution down to 80 Hz!
+      micAnalyser.smoothingTimeConstant = 0.55;
+      src.connect(micAnalyser);
+      micFreqDb = new Float32Array(micAnalyser.frequencyBinCount);
+      micTimeBuf = new Float32Array(2048);
+      micMode = true;
+      btn.textContent = "🎤 Room Mic: LIVE (Click to Resolve)";
+      btn.className = "primary active";
+      appendLog("[MIC] Live Room TVM Analyzer ACTIVE (80–3600 Hz). Play music, hum, or speak — watching real room harmony on V(q)!");
+    } catch (err) {
+      appendLog(`[MIC ERR] ${err.message} (make sure page is opened via http://localhost:8765/tvm_wave_computer.html)`);
+      alert("Microphone error: " + err.message);
+    }
+  }
+
+  // Analyze live room audio (80 Hz - 3600 Hz) into 3 dominant pitch classes + real chord intervals (q1, q2)
+  let roomPeaksHz = [261.6, 329.6, 392.0];
+  let roomRms = 0;
+
+  function analyzeRoomAudio() {
+    if (!micMode || !micAnalyser) return;
+    micAnalyser.getFloatFrequencyData(micFreqDb);
+    micAnalyser.getFloatTimeDomainData(micTimeBuf);
+
+    let sum2 = 0;
+    for (let i = 0; i < micTimeBuf.length; i++) sum2 += micTimeBuf[i] * micTimeBuf[i];
+    roomRms = Math.sqrt(sum2 / micTimeBuf.length);
+    if (roomRms < 0.004) return; // Room is quiet — hold last chord smoothly
+
+    const sr = audioCtx.sampleRate;
+    const binHz = sr / micAnalyser.fftSize;
+    const lo = Math.max(1, Math.floor(80 / binHz));
+    const hi = Math.min(micFreqDb.length - 1, Math.ceil(3600 / binHz));
+
+    // Fold live spectrum into high-resolution 60-bin pitch-class chroma (0.2 semitone resolution on S^1!)
+    const CHROMA_BINS = 60;
+    const chroma = new Float32Array(CHROMA_BINS);
+    const binFreqSum = new Float32Array(CHROMA_BINS);
+    const binWeightSum = new Float32Array(CHROMA_BINS);
+
+    for (let i = lo; i <= hi; i++) {
+      const db = micFreqDb[i];
+      if (db < -78) continue;
+      const mag = Math.pow(10, (db + 80) / 20);
+      const power = mag * mag;
+      const freq = i * binHz;
+      const midi = 69 + 12 * Math.log2(freq / 440);
+      const pc = ((midi % 12) + 12) % 12;
+      const cIdx = Math.floor((pc / 12) * CHROMA_BINS) % CHROMA_BINS;
+      chroma[cIdx] += power;
+      binFreqSum[cIdx] += freq * power;
+      binWeightSum[cIdx] += power;
+    }
+
+    // Pick top 3 distinct pitch-class peaks (separated by at least ~0.8 semitone = 4 chroma bins)
+    const work = new Float32Array(chroma);
+    const picked = [];
+    for (let p = 0; p < 3; p++) {
+      let bestIdx = 0, bestVal = -1;
+      for (let k = 0; k < CHROMA_BINS; k++) {
+        if (work[k] > bestVal) { bestVal = work[k]; bestIdx = k; }
+      }
+      if (bestVal <= 0) break;
+      // Parabolic refinement around chroma peak on circle S^1
+      const prev = work[(bestIdx - 1 + CHROMA_BINS) % CHROMA_BINS];
+      const curr = work[bestIdx];
+      const next = work[(bestIdx + 1) % CHROMA_BINS];
+      const den = prev - 2 * curr + next;
+      const shift = Math.abs(den) > 1e-12 ? Math.max(-0.5, Math.min(0.5, 0.5 * (prev - next) / den)) : 0;
+      const pc = ((((bestIdx + shift) / CHROMA_BINS) * 12) % 12 + 12) % 12;
+      const avgF = binWeightSum[bestIdx] > 0 ? binFreqSum[bestIdx] / binWeightSum[bestIdx] : 440;
+      picked.push({ pc, freq: avgF, energy: bestVal });
+      // Suppress +/- 4 chroma bins (~0.8 semitones) on S^1
+      for (let d = -4; d <= 4; d++) work[(bestIdx + d + CHROMA_BINS) % CHROMA_BINS] = 0;
+    }
+
+    if (picked.length === 0) return;
+    // Anchor root at strongest pitch class in the room
+    const rootPc = picked[0].pc;
+    roomRootMidi = rootPc;
+    const t1 = picked.length > 1 ? (((picked[1].pc - rootPc) % 12) + 12) % 12 : 0;
+    const t2 = picked.length > 2 ? (((picked[2].pc - rootPc) % 12) + 12) % 12 : t1;
+    // Order (t1, t2) cleanly so trajectory glides smoothly
+    const target1 = Math.min(t1, t2);
+    const target2 = Math.max(t1, t2);
+
+    // Smooth circular interpolation on S^1 x S^1
+    let d1 = target1 - q1; if (d1 > 6) d1 -= 12; if (d1 < -6) d1 += 12;
+    let d2 = target2 - q2; if (d2 > 6) d2 -= 12; if (d2 < -6) d2 += 12;
+    const prevQ1 = q1, prevQ2 = q2;
+    q1 = (((q1 + d1 * 0.24) % 12) + 12) % 12;
+    q2 = (((q2 + d2 * 0.24) % 12) + 12) % 12;
+    p1 = (q1 - prevQ1) * 4;
+    p2 = (q2 - prevQ2) * 4;
+
+    roomPeaksHz = [
+      picked[0].freq,
+      picked[1] ? picked[1].freq : picked[0].freq,
+      picked[2] ? picked[2].freq : (picked[1] ? picked[1].freq : picked[0].freq),
+    ];
+
+    trail.push([q1, q2]);
+    if (trail.length > 200) trail.shift();
+  }
+
+  function stepPhysics(dt) {
+    if (micMode) {
+      analyzeRoomAudio();
+      return;
+    }
+    if (paused || isDragging) return;
+    const sub = 4;
+    const h = dt / sub;
+    for (let s = 0; s < sub; s++) {
+      const [g1, g2] = triadGrad(q1, q2);
+      const damp = Math.exp(-gamma * h);
+      p1 = (p1 - h * g1 * 2.2) * damp;
+      p2 = (p2 - h * g2 * 2.2) * damp;
+      // Soft speed cap for visual clarity
+      const sp = Math.hypot(p1, p2);
+      if (sp > 6.5) { p1 *= 6.5 / sp; p2 *= 6.5 / sp; }
+      q1 = (((q1 + h * p1) % 12) + 12) % 12;
+      q2 = (((q2 + h * p2) % 12) + 12) % 12;
+    }
+    trail.push([q1, q2]);
+    if (trail.length > 200) trail.shift();
+  }
+
+  function drawLandscape() {
+    const W = lCanvas.width, H = lCanvas.height;
+    lCtx.clearRect(0, 0, W, H);
+    lCtx.drawImage(heatBuffer, 0, 0, W, H);
+
+    // Subtle semitone grid
+    lCtx.strokeStyle = "rgba(255,255,255,0.09)";
+    lCtx.lineWidth = 1;
+    for (let s = 1; s < 12; s++) {
+      const px = (s / 12) * W;
+      const py = H - (s / 12) * H;
+      lCtx.beginPath(); lCtx.moveTo(px, 0); lCtx.lineTo(px, H); lCtx.stroke();
+      lCtx.beginPath(); lCtx.moveTo(0, py); lCtx.lineTo(W, py); lCtx.stroke();
+    }
+
+    // Landmark labels
+    const marks = [
+      { t1: 4, t2: 7, txt: "Major (4,7)" },
+      { t1: 3, t2: 7, txt: "Minor (3,7)" },
+      { t1: 7, t2: 0.45, txt: "5th (7,0)" },
+      { t1: 6, t2: 6, txt: "Tritone Ridge" },
+      { t1: 5, t2: 9, txt: "IV (5,9)" },
+    ];
+    lCtx.font = "600 11px -apple-system, system-ui, sans-serif";
+    for (const m of marks) {
+      const mx = (m.t1 / 12) * W;
+      const my = H - (m.t2 / 12) * H;
+      lCtx.fillStyle = "rgba(5, 8, 18, 0.72)";
+      const tw = lCtx.measureText(m.txt).width;
+      lCtx.fillRect(mx - tw / 2 - 4, my - 9, tw + 8, 16);
+      lCtx.fillStyle = m.txt.includes("Tritone") ? "#ffd27d" : "#a8f0ff";
+      lCtx.textAlign = "center";
+      lCtx.fillText(m.txt, mx, my + 3);
+    }
+
+    // Draw Hamiltonian trajectory trail (handling torus wrap cleanly)
+    if (trail.length > 1) {
+      for (let i = 1; i < trail.length; i++) {
+        const [a1, a2] = trail[i - 1];
+        const [b1, b2] = trail[i];
+        if (Math.abs(b1 - a1) > 6 || Math.abs(b2 - a2) > 6) continue;
+        const alpha = i / trail.length;
+        lCtx.strokeStyle = `rgba(255, 240, 150, ${alpha * 0.9})`;
+        lCtx.lineWidth = 1.5 + alpha * 2.4;
+        lCtx.beginPath();
+        lCtx.moveTo((a1 / 12) * W, H - (a2 / 12) * H);
+        lCtx.lineTo((b1 / 12) * W, H - (b2 / 12) * H);
+        lCtx.stroke();
+      }
+    }
+
+    // Current chord particle + force vector arrow (-grad V)
+    const cx = (q1 / 12) * W;
+    const cy = H - (q2 / 12) * H;
+    const [g1, g2] = triadGrad(q1, q2);
+    const fx = -g1 * 48, fy = g2 * 48; // screen Y inverted
+    lCtx.strokeStyle = "#ff9a2e";
+    lCtx.lineWidth = 2.5;
+    lCtx.beginPath();
+    lCtx.moveTo(cx, cy);
+    lCtx.lineTo(cx + fx, cy + fy);
+    lCtx.stroke();
+
+    // Glowing chord orb
+    const grad = lCtx.createRadialGradient(cx, cy, 2, cx, cy, 18);
+    grad.addColorStop(0, "rgba(255,255,255,1)");
+    grad.addColorStop(0.35, "rgba(34,229,255,0.9)");
+    grad.addColorStop(1, "rgba(34,229,255,0)");
+    lCtx.fillStyle = grad;
+    lCtx.beginPath();
+    lCtx.arc(cx, cy, 18, 0, Math.PI * 2);
+    lCtx.fill();
+  }
+
+  // Oscilloscope: Real-time harmonic voltage waveform eta(t) = sum_j sum_k (1/k^n) sin(2 pi k f_j t)
+  const sCanvas = document.getElementById("scopeCanvas");
+  const sCtx = sCanvas.getContext("2d");
+
+  function drawScope() {
+    const W = sCanvas.width, H = sCanvas.height;
+    sCtx.fillStyle = "#060912";
+    sCtx.fillRect(0, 0, W, H);
+
+    // Oscilloscope graticule
+    sCtx.strokeStyle = "rgba(100, 170, 255, 0.1)";
+    sCtx.lineWidth = 1;
+    for (let x = 0; x <= W; x += W / 8) {
+      sCtx.beginPath(); sCtx.moveTo(x, 0); sCtx.lineTo(x, H); sCtx.stroke();
+    }
+    for (let y = 0; y <= H; y += H / 4) {
+      sCtx.beginPath(); sCtx.moveTo(0, y); sCtx.lineTo(W, y); sCtx.stroke();
+    }
+
+    const r1 = Math.pow(2, q1 / 12);
+    const r2 = Math.pow(2, q2 / 12);
+    const vNow = triadV(q1, q2);
+    const isConsonant = vNow < -0.35;
+
+    // Draw either LIVE REAL MICROPHONE VOLTAGE WAVEFORM or synthesized harmonic field!
+    sCtx.strokeStyle = isConsonant ? "#22e5ff" : "#ff9a2e";
+    sCtx.lineWidth = 2.4;
+    sCtx.shadowColor = isConsonant ? "rgba(34,229,255,0.75)" : "rgba(255,154,46,0.75)";
+    sCtx.shadowBlur = 10;
+    sCtx.beginPath();
+
+    if (micMode && micTimeBuf) {
+      // Find rising zero-crossing so the live room waveform stabilizes visually like a real oscilloscope!
+      let start = 0;
+      for (let i = 1; i < 600; i++) {
+        if (micTimeBuf[i - 1] <= 0 && micTimeBuf[i] > 0) { start = i; break; }
+      }
+      const samplesToDraw = 640;
+      const gainVis = Math.min(18.0, 0.35 / Math.max(0.015, roomRms));
+      for (let x = 0; x < W; x++) {
+        const idx = start + Math.floor((x / W) * samplesToDraw);
+        const yv = Math.max(-1, Math.min(1, (micTimeBuf[idx] || 0) * gainVis));
+        const py = H * 0.5 - yv * (H * 0.42);
+        if (x === 0) sCtx.moveTo(x, py);
+        else sCtx.lineTo(x, py);
+      }
+      sCtx.stroke();
+      sCtx.shadowBlur = 0;
+      sCtx.fillStyle = "rgba(180,205,245,0.85)";
+      sCtx.font = "600 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      sCtx.fillText(
+        roomRms < 0.004
+          ? "LIVE ROOM MIC · QUIET (HUM, PLAY MUSIC, OR SPEAK)"
+          : (isConsonant ? "LIVE ROOM MIC · CONSONANT HARMONY DETECTED" : "LIVE ROOM MIC · DISSONANT TENSION DETECTED"),
+        10, 18
+      );
+      return;
+    }
+
+    let norm = 0;
+    for (let k = 1; k <= harmonicsK; k++) norm += 1.0 / Math.pow(k, nExp);
+
+    for (let x = 0; x < W; x++) {
+      const t = (x / W) * Math.PI * 6 + wavePhase;
+      let yv = 0;
+      for (let k = 1; k <= harmonicsK; k++) {
+        const amp = 1.0 / Math.pow(k, nExp);
+        yv += amp * (Math.sin(k * t) + Math.sin(k * r1 * t) + Math.sin(k * r2 * t));
+      }
+      yv /= (3.0 * norm);
+      const py = H * 0.5 - yv * (H * 0.42);
+      if (x === 0) sCtx.moveTo(x, py);
+      else sCtx.lineTo(x, py);
+    }
+    sCtx.stroke();
+    sCtx.shadowBlur = 0;
+
+    sCtx.fillStyle = "rgba(180,205,245,0.75)";
+    sCtx.font = "600 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+    sCtx.fillText(isConsonant ? "PHASE-LOCKED CONSONANT WAVEFORM" : "HIGH-TENSION BEATING WAVEFORM", 10, 18);
+  }
+
+  // Pitch-class Circle S^1 (Shepard Helix cross-section)
+  const cCanvas = document.getElementById("circleCanvas");
+  const cCtx = cCanvas.getContext("2d");
+
+  function drawCircle() {
+    const W = cCanvas.width, H = cCanvas.height;
+    const cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.36;
+    cCtx.fillStyle = "#060912";
+    cCtx.fillRect(0, 0, W, H);
+
+    // Outer circle S^1
+    cCtx.strokeStyle = "rgba(120, 180, 255, 0.28)";
+    cCtx.lineWidth = 2;
+    cCtx.beginPath();
+    cCtx.arc(cx, cy, R, 0, Math.PI * 2);
+    cCtx.stroke();
+
+    // 12 chromatic ticks
+    cCtx.font = "600 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+    cCtx.textAlign = "center";
+    cCtx.textBaseline = "middle";
+    for (let k = 0; k < 12; k++) {
+      const ang = (k / 12) * Math.PI * 2 - Math.PI / 2;
+      const x = cx + (R + 16) * Math.cos(ang);
+      const y = cy + (R + 16) * Math.sin(ang);
+      cCtx.fillStyle = "rgba(150, 175, 215, 0.72)";
+      cCtx.fillText(NOTE_NAMES[k], x, y);
+    }
+
+    // 3 tone nodes on S^1 (rotated to live detected root note when Room Mic Mode is active!)
+    const rootShift = micMode ? roomRootMidi : 0;
+    const tones = [rootShift, rootShift + q1, rootShift + q2];
+    const pts = tones.map((t) => {
+      const ang = (t / 12) * Math.PI * 2 - Math.PI / 2;
+      return [cx + R * Math.cos(ang), cy + R * Math.sin(ang)];
+    });
+
+    // Pairwise interaction arcs colored by dyad potential
+    const pairs = [[0, 1, q1], [0, 2, q2], [1, 2, q2 - q1]];
+    for (const [i, j, diff] of pairs) {
+      const vd = dyadV(diff);
+      const cons = vd < -0.10;
+      cCtx.strokeStyle = cons ? "rgba(34, 229, 255, 0.85)" : "rgba(255, 130, 40, 0.85)";
+      cCtx.lineWidth = cons ? 2.6 : 1.8;
+      cCtx.beginPath();
+      cCtx.moveTo(pts[i][0], pts[i][1]);
+      cCtx.lineTo(pts[j][0], pts[j][1]);
+      cCtx.stroke();
+    }
+
+    const colors = ["#ffffff", "#22e5ff", "#f056c7"];
+    pts.forEach(([px, py], idx) => {
+      cCtx.fillStyle = colors[idx];
+      cCtx.beginPath();
+      cCtx.arc(px, py, 6, 0, Math.PI * 2);
+      cCtx.fill();
+    });
+  }
+
+  function updateTelemetry() {
+    const V = triadV(q1, q2);
+    const K = 0.5 * (p1 * p1 + p2 * p2);
+    const H = K + V;
+    const [g1, g2] = triadGrad(q1, q2);
+    const F = Math.hypot(g1, g2);
+
+    document.getElementById("valV").textContent = V.toFixed(3);
+    document.getElementById("valK").textContent = K.toFixed(3);
+    document.getElementById("valH").textContent = H.toFixed(3);
+    document.getElementById("valF").textContent = F.toFixed(3);
+
+    if (micMode) {
+      const n0 = NOTE_NAMES[Math.round(roomRootMidi) % 12];
+      const n1 = NOTE_NAMES[Math.round(roomRootMidi + q1) % 12];
+      const n2 = NOTE_NAMES[Math.round(roomRootMidi + q2) % 12];
+      document.getElementById("freqReadout").textContent = `ROOM: ${n0}·${n1}·${n2} (${Math.round(roomPeaksHz[0])}·${Math.round(roomPeaksHz[1])}·${Math.round(roomPeaksHz[2])} Hz)`;
+    } else {
+      const f0 = BASE_FREQ;
+      const f1 = BASE_FREQ * Math.pow(2, q1 / 12);
+      const f2 = BASE_FREQ * Math.pow(2, q2 / 12);
+      document.getElementById("freqReadout").textContent = `${f0.toFixed(1)} · ${f1.toFixed(1)} · ${f2.toFixed(1)} Hz`;
+    }
+
+    const well = detectHarmonicWell();
+    const badge = document.getElementById("stateBadge");
+    const wellBadge = document.getElementById("wellReadout");
+    document.querySelectorAll(".well-cell").forEach((el) => el.classList.remove("locked"));
+
+    if (well && K < 0.08) {
+      badge.textContent = `${well.name} Well (${well.ratio})`;
+      badge.className = "badge";
+      wellBadge.textContent = `LOCKED: STATE ${well.id}`;
+      wellBadge.className = "badge";
+      document.querySelector(`.well-cell[data-well="${well.id}"]`).classList.add("locked");
+      if (lastLockedWell !== well.id) {
+        lastLockedWell = well.id;
+        appendLog(`[LOCK] Settled into STATE ${well.id} (${well.name}) · V=${V.toFixed(3)} · ratio ${well.ratio}`);
+      }
+    } else {
+      badge.textContent = F > 0.35 ? "Dissonant Ridge (Resolving...)" : "Hamiltonian Flow";
+      badge.className = "badge ridge";
+      wellBadge.textContent = "TRANSITIONING...";
+      wellBadge.className = "badge ridge";
+    }
+  }
+
+  // Interactive pointer controls on chord torus
+  function setFromPointer(e) {
+    const rect = lCanvas.getBoundingClientRect();
+    const u = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const v = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    q1 = u * 12;
+    q2 = (1 - v) * 12;
+    p1 = 0; p2 = 0;
+    trail = [[q1, q2]];
+  }
+  lCanvas.addEventListener("pointerdown", (e) => { isDragging = true; setFromPointer(e); });
+  lCanvas.addEventListener("pointermove", (e) => { if (isDragging) setFromPointer(e); });
+  window.addEventListener("pointerup", () => { isDragging = false; });
+
+  // Presets & Wave Computer triggers
+  document.querySelectorAll("[data-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const p = btn.dataset.preset;
+      trail = [];
+      if (p === "tritone") {
+        q1 = 6.0; q2 = 0.25; p1 = 0.65; p2 = -0.15;
+        gamma = 0.65; document.getElementById("sliderG").value = gamma; document.getElementById("lblG").textContent = gamma.toFixed(2);
+        appendLog("[PRESET] Tritone Ridge (6.0) -> maximum restoring force -grad V toward Perfect Fifth (7.0).");
+      } else if (p === "dom7") {
+        q1 = 5.95; q2 = 10.2; p1 = -0.5; p2 = -0.8;
+        gamma = 0.55; document.getElementById("sliderG").value = gamma; document.getElementById("lblG").textContent = gamma.toFixed(2);
+        appendLog("[PRESET] Dominant-7th tension -> voice-leading gradient descent to Major Triad (4,7).");
+      } else if (p === "cluster") {
+        q1 = 1.15; q2 = 6.1; p1 = 0.8; p2 = 0.45;
+        gamma = 0.60; document.getElementById("sliderG").value = gamma; document.getElementById("lblG").textContent = gamma.toFixed(2);
+        appendLog("[PRESET] Chromatic Min2+Tritone cluster -> resolving to Minor Triad (3,7).");
+      } else if (p === "orbit") {
+        q1 = 4.6; q2 = 7.4; p1 = 1.6; p2 = 1.1;
+        gamma = 0.0; document.getElementById("sliderG").value = 0; document.getElementById("lblG").textContent = "0.00";
+        appendLog("[PRESET] Symplectic Torus Orbit (gamma = 0): total Hamiltonian H = K + V conserved!");
+      }
+      trail.push([q1, q2]);
+    });
+  });
+
+  document.querySelectorAll(".well-cell").forEach((cell) => {
+    cell.addEventListener("click", () => {
+      const w = WELLS[Number(cell.dataset.well)];
+      q1 = w.q1 + 0.05; q2 = w.q2 + 0.05; p1 = 0; p2 = 0; trail = [[q1, q2]];
+      appendLog(`[WRITE] Loaded harmonic memory directly into STATE ${w.id} (${w.name}).`);
+    });
+  });
+
+  document.getElementById("btnTritoneKick").addEventListener("click", () => {
+    // Inject a tritone frequency perturbation + momentum pulse to jump potential ridge!
+    const ang = Math.random() * Math.PI * 2;
+    p1 += Math.cos(ang) * 3.8;
+    p2 += Math.sin(ang) * 3.8;
+    appendLog(`[PULSE] Injected dissonant wave kick (dp = [${p1.toFixed(2)}, ${p2.toFixed(2)}]) -> crossing potential ridge!`);
+  });
+
+  document.getElementById("btnCycleState").addEventListener("click", () => {
+    const nextIdx = ((lastLockedWell ?? 0) + 1) % WELLS.length;
+    const target = WELLS[nextIdx];
+    // Give a directed wave pulse aimed across the ridge toward the next harmonic memory well!
+    let d1 = target.q1 - q1; if (d1 > 6) d1 -= 12; if (d1 < -6) d1 += 12;
+    let d2 = target.q2 - q2; if (d2 > 6) d2 -= 12; if (d2 < -6) d2 += 12;
+    p1 = d1 * 1.45;
+    p2 = d2 * 1.45;
+    appendLog(`[FLIP] Directed wave pulse toward STATE ${target.id} (${target.name}) — letting -grad V lock it in.`);
+  });
+
+  document.getElementById("btnResolveNow").addEventListener("click", () => {
+    q1 = 1.0 + Math.random() * 10.0;
+    q2 = 1.0 + Math.random() * 10.0;
+    p1 = (Math.random() - 0.5) * 1.2;
+    p2 = (Math.random() - 0.5) * 1.2;
+    trail = [[q1, q2]];
+    appendLog(`[DROP] Injected random chord (${q1.toFixed(2)}, ${q2.toFixed(2)}) — computing resolution via -grad V.`);
+  });
+
+  // Sliders & buttons
+  document.getElementById("sliderN").addEventListener("input", (e) => {
+    nExp = parseFloat(e.target.value);
+    document.getElementById("lblN").textContent = nExp.toFixed(3);
+    rebuildHeatmap();
+    updateAudioWaveShape();
+  });
+  document.getElementById("sliderG").addEventListener("input", (e) => {
+    gamma = parseFloat(e.target.value);
+    document.getElementById("lblG").textContent = gamma.toFixed(2);
+  });
+  document.getElementById("sliderK").addEventListener("input", (e) => {
+    harmonicsK = parseInt(e.target.value, 10);
+    document.getElementById("lblK").textContent = String(harmonicsK);
+    updateAudioWaveShape();
+  });
+  document.getElementById("micBtn").addEventListener("click", toggleMicMode);
+  document.getElementById("audioBtn").addEventListener("click", toggleAudio);
+  document.getElementById("pauseBtn").addEventListener("click", (e) => {
+    paused = !paused;
+    e.target.textContent = paused ? "Resume Physics" : "Pause Physics";
+  });
+
+  // Main animation loop
+  let lastT = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+    wavePhase += dt * 4.5;
+    stepPhysics(dt);
+    drawLandscape();
+    drawScope();
+    drawCircle();
+    updateTelemetry();
+    if (audioEnabled) updateAudioFreqs();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

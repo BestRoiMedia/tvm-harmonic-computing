@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TVM-16 Over-the-Air Acoustic Modem (Live Mic)</title>
+<style>
+  :root {
+    --bg: #070a12;
+    --panel: #0e1524;
+    --panel2: #152038;
+    --border: rgba(110, 175, 255, 0.2);
+    --text: #e7effd;
+    --muted: #8fa2c6;
+    --cyan: #22e5ff;
+    --green: #38e89e;
+    --amber: #ff9a2e;
+    --red: #ff5c77;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 20% 0%, #101d3b 0%, var(--bg) 62%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    min-height: 100vh;
+    padding: 18px 22px 30px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  h1 {
+    font-size: 1.28rem;
+    font-weight: 700;
+    background: linear-gradient(90deg, #fff, var(--cyan), var(--green));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  header p { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+
+  .pill {
+    font-size: 0.72rem;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: rgba(34, 229, 255, 0.12);
+    border: 1px solid rgba(34, 229, 255, 0.35);
+    color: var(--cyan);
+  }
+  .pill.live { background: rgba(56, 232, 158, 0.16); border-color: rgba(56, 232, 158, 0.55); color: var(--green); }
+  .pill.sync { background: rgba(255, 154, 46, 0.18); border-color: rgba(255, 154, 46, 0.6); color: var(--amber); }
+  .pill.err  { background: rgba(255, 92, 119, 0.18); border-color: rgba(255, 92, 119, 0.55); color: var(--red); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: linear-gradient(180deg, rgba(18, 27, 46, 0.94), rgba(10, 15, 28, 0.97));
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 15px 17px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 8px;
+  }
+  .card-head h2 {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #b9cbed;
+  }
+
+  input[type="text"] {
+    width: 100%;
+    background: #070c18;
+    border: 1px solid rgba(34, 229, 255, 0.35);
+    color: #fff;
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 0.98rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    outline: none;
+    margin-bottom: 11px;
+  }
+  input[type="text"]:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 3px rgba(34, 229, 255, 0.14);
+  }
+
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  button {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-size: 0.83rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  button:hover { border-color: var(--cyan); transform: translateY(-1px); }
+  button.primary {
+    background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    border-color: rgba(120, 220, 255, 0.55);
+    color: #fff;
+  }
+  button.mic-on {
+    background: linear-gradient(135deg, #10b981, #059669);
+    border-color: rgba(90, 255, 190, 0.65);
+    color: #fff;
+  }
+  button.amber {
+    background: linear-gradient(135deg, rgba(255, 154, 46, 0.25), rgba(168, 85, 247, 0.2));
+    border-color: rgba(255, 154, 46, 0.55);
+    color: #ffd39e;
+  }
+
+  .sliders {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .sg label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .sg label span {
+    color: var(--cyan);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 700;
+  }
+  input[type="range"] { width: 100%; accent-color: var(--cyan); }
+
+  .rx-display {
+    background: #060912;
+    border: 1px solid rgba(56, 232, 158, 0.35);
+    border-radius: 11px;
+    padding: 14px 16px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 1.18rem;
+    min-height: 68px;
+    color: #dcfff0;
+    letter-spacing: 0.03em;
+    word-break: break-word;
+    margin-bottom: 10px;
+  }
+
+  .meter-wrap {
+    height: 8px;
+    background: #060912;
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    margin-bottom: 10px;
+  }
+  .meter-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--cyan), var(--green), var(--amber));
+    transition: width 0.06s linear;
+  }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+    background: #060912;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .log {
+    background: #050811;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.74rem;
+    color: #a9bee3;
+    max-height: 130px;
+    overflow-y: auto;
+    line-height: 1.5;
+    margin-top: 10px;
+  }
+  .tip {
+    font-size: 0.76rem;
+    color: var(--muted);
+    line-height: 1.45;
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>TVM-16 Over-the-Air Acoustic Modem</h1>
+      <p>Real open-air harmonic wave transmission &nbsp;·&nbsp; Speaker &rarr; Room Air &rarr; Live Microphone &rarr; TVM Hamiltonian Decoder (&minus;&nabla;V + CRC-8)</p>
+    </div>
+    <span id="topStatus" class="pill">MIC OFF · READY</span>
+  </header>
+
+  <div class="grid">
+    <!-- TRANSMITTER -->
+    <div class="card">
+      <div class="card-head">
+        <h2>1. Acoustic Transmitter (Speaker / .WAV)</h2>
+        <span id="txPill" class="pill">IDLE</span>
+      </div>
+      <input id="txInput" type="text" value="HELLO OVER THE AIR!" maxlength="48" />
+      <div class="btn-row">
+        <button id="btnBroadcast" class="primary">&#128266; Broadcast Through Speakers</button>
+        <button id="btnDownloadWav" class="amber">&#11015; Download .WAV (for Phone Test)</button>
+      </div>
+      <div class="sliders">
+        <div class="sg">
+          <label>TX Pitch / Doppler Shift <span id="lblTxDrift">+0.0%</span></label>
+          <input id="slTxDrift" type="range" min="-15" max="15" step="1" value="0" />
+        </div>
+        <div class="sg">
+          <label>Speaker Volume <span id="lblTxVol">75%</span></label>
+          <input id="slTxVol" type="range" min="15" max="100" step="5" value="75" />
+        </div>
+      </div>
+      <p class="tip">
+        <strong>Try this:</strong> Enable the Live Mic Receiver on the right, then click <strong>Broadcast Through Speakers</strong> — your Mac will transmit the message through real room air and decode it live! Then slide <strong>TX Pitch / Doppler Shift</strong> to <strong>+12%</strong> and transmit again — you'll hear the pitch jump, and the receiver will still lock &amp; pass CRC-8!
+      </p>
+    </div>
+
+    <!-- RECEIVER -->
+    <div class="card">
+      <div class="card-head">
+        <h2>2. Live Microphone Receiver (Hamiltonian &minus;&nabla;V)</h2>
+        <span id="rxPill" class="pill">MIC OFF</span>
+      </div>
+      <div class="btn-row">
+        <button id="btnMic" class="primary">&#127908; Enable Live Microphone</button>
+        <button id="btnClearRx">Clear Output</button>
+      </div>
+      <div class="meter-wrap"><div id="micMeter" class="meter-fill"></div></div>
+      <div id="rxDisplay" class="rx-display">Click "Enable Live Microphone", then broadcast a message...</div>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <span id="crcPill" class="pill">CRC-8: WAITING</span>
+        <span id="liveChordPill" class="pill">DETECTED: —</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE SPECTRUM & CONSTELLATION -->
+  <div class="grid">
+    <div class="card">
+      <div class="card-head">
+        <h2>Live Microphone Spectrum (Real-Time Room Audio FFT)</h2>
+        <span id="peakReadout" class="pill">f₀ · f₁ · f₂</span>
+      </div>
+      <canvas id="specCanvas" width="560" height="240"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <h2>Live Received Chord Constellation (TVM-16 Wells)</h2>
+        <span id="wellPill" class="pill">Ratio Space (q₁, q₂)</span>
+      </div>
+      <canvas id="constCanvas" width="560" height="240"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h2>Over-the-Air Packet Decoder Log</h2>
+      <span class="pill">Preamble [0xF, 0x0, 0xF] · 160 ms/symbol · CRC-8</span>
+    </div>
+    <div id="rxLog" class="log">[TVM-AIR] Ready. Note: echoCancellation, noiseSuppression, and autoGainControl are explicitly disabled so Mac speaker-to-mic loopback works cleanly!</div>
+  </div>
+
+<script>
+(() => {
+  // Exact verified TVM-16 Codebook (min well separation = 2.00 semitones)
+  const CODEBOOK = [
+    { id: 0x0, d1:  3.0, d2:  7.0, name: "Minor Triad" },
+    { id: 0x1, d1:  4.0, d2:  9.5, name: "Maj3 + 6th" },
+    { id: 0x2, d1:  3.0, d2: 12.0, name: "Min3 + 8ve" },
+    { id: 0x3, d1:  4.0, d2: 15.0, name: "Maj3 + Min10" },
+    { id: 0x4, d1:  4.0, d2: 18.0, name: "Maj3 + Aug11" },
+    { id: 0x5, d1:  5.0, d2: 12.0, name: "Fourth + 8ve" },
+    { id: 0x6, d1:  7.0, d2: 10.5, name: "Fifth + Min7" },
+    { id: 0x7, d1:  7.0, d2: 14.0, name: "Stacked 5ths" },
+    { id: 0x8, d1:  7.0, d2: 17.0, name: "Fifth + 11th" },
+    { id: 0x9, d1:  7.0, d2: 20.0, name: "Fifth + 13th" },
+    { id: 0xA, d1:  9.0, d2: 12.0, name: "Maj6 + 8ve" },
+    { id: 0xB, d1:  9.5, d2: 16.0, name: "Maj6 + Maj10" },
+    { id: 0xC, d1:  9.5, d2: 19.0, name: "Maj6 + 12th" },
+    { id: 0xD, d1: 12.0, d2: 15.0, name: "8ve + Min10" },
+    { id: 0xE, d1: 12.0, d2: 18.0, name: "8ve + Aug11" },
+    { id: 0xF, d1: 12.0, d2: 21.0, name: "8ve + Maj13" },
+  ];
+
+  // Over-the-air acoustic framing parameters (tuned for real room echo & Mac speakers/mic)
+  const F0_BASE = 760.0;        // 760 Hz .. 2555 Hz (Mac speaker sweet spot!)
+  const SYM_MS = 160;           // 160 ms total symbol period (6.25 sym/s = 25 bps over air)
+  const TONE_MS = 120;          // 120 ms smooth chord + 40 ms guard silence for room echo decay
+  const SYNC_SEQ = [0xF, 0x0, 0xF]; // Distinctive 3-chord preamble (wide -> tight -> wide)
+
+  function crc8(bytes) {
+    let crc = 0x00;
+    for (const b of bytes) {
+      crc ^= b & 0xFF;
+      for (let i = 0; i < 8; i++) {
+        crc = (crc & 0x80) ? (((crc << 1) ^ 0x07) & 0xFF) : ((crc << 1) & 0xFF);
+      }
+    }
+    return crc;
+  }
+
+  function encodePacket(text) {
+    const bytes = [];
+    for (let i = 0; i < Math.min(text.length, 48); i++) bytes.push(text.charCodeAt(i) & 0xFF);
+    const len = bytes.length;
+    const chk = crc8([len, ...bytes]);
+    const nibs = [...SYNC_SEQ, (len >> 4) & 0xF, len & 0xF];
+    for (const b of bytes) nibs.push((b >> 4) & 0xF, b & 0xF);
+    nibs.push((chk >> 4) & 0xF, chk & 0xF);
+    return { nibs, len, chk };
+  }
+
+  // Synthesize PCM float32 buffer of the complete TVM-16 acoustic packet
+  function synthesizePacketPCM(text, sampleRate = 48000, driftPct = 0, volume = 0.75) {
+    const { nibs } = encodePacket(text);
+    const symSamp = Math.round((SYM_MS / 1000) * sampleRate);
+    const toneSamp = Math.round((TONE_MS / 1000) * sampleRate);
+    const leadSamp = Math.round(0.25 * sampleRate);
+    const total = leadSamp + nibs.length * symSamp + leadSamp;
+    const buf = new Float32Array(total);
+    const dop = 1.0 + driftPct / 100.0;
+    const f0 = F0_BASE * dop;
+    const ramp = Math.round(0.015 * sampleRate); // 15ms smooth raised-cosine attack/release
+
+    for (let idx = 0; idx < nibs.length; idx++) {
+      const c = CODEBOOK[nibs[idx]];
+      const f1 = f0 * Math.pow(2, c.d1 / 12);
+      const f2 = f0 * Math.pow(2, c.d2 / 12);
+      const off = leadSamp + idx * symSamp;
+      const amp = (volume * 0.85) / 3.0;
+      for (let i = 0; i < toneSamp; i++) {
+        let env = 1.0;
+        if (i < ramp) env = 0.5 * (1 - Math.cos(Math.PI * i / ramp));
+        else if (i > toneSamp - ramp) env = 0.5 * (1 - Math.cos(Math.PI * (toneSamp - i) / ramp));
+        const t = i / sampleRate;
+        buf[off + i] = amp * env * (
+          Math.sin(6.2831853 * f0 * t) +
+          Math.sin(6.2831853 * f1 * t) +
+          Math.sin(6.2831853 * f2 * t)
+        );
+      }
+    }
+    return { buf, nibs };
+  }
+
+  // WAV file encoder (16-bit PCM mono) so user can play from phone across the room
+  function pcmToWavBlob(floatBuf, sampleRate) {
+    const numSamples = floatBuf.length;
+    const buffer = new ArrayBuffer(44 + numSamples * 2);
+    const view = new DataView(buffer);
+    const writeStr = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+    writeStr(0, "RIFF");
+    view.setUint32(4, 36 + numSamples * 2, true);
+    writeStr(8, "WAVE");
+    writeStr(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, "data");
+    view.setUint32(40, numSamples * 2, true);
+    for (let i = 0; i < numSamples; i++) {
+      const s = Math.max(-1, Math.min(1, floatBuf[i]));
+      view.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+    }
+    return new Blob([buffer], { type: "audio/wav" });
+  }
+
+  // TVM Hamiltonian Well Snap Decoder
+  function hamiltonianSnap(q1Obs, q2Obs) {
+    let q1 = q1Obs, q2 = q2Obs, p1 = 0, p2 = 0;
+    const sigma2 = 0.78 * 0.78;
+    const dt = 0.12, damp = Math.exp(-0.95 * dt);
+    for (let s = 0; s < 40; s++) {
+      let g1 = 0, g2 = 0;
+      for (let k = 0; k < 16; k++) {
+        const dq1 = q1 - CODEBOOK[k].d1;
+        const dq2 = q2 - CODEBOOK[k].d2;
+        const w = Math.exp(-0.5 * (dq1 * dq1 + dq2 * dq2) / sigma2) / sigma2;
+        g1 += w * dq1;
+        g2 += w * dq2;
+      }
+      p1 = (p1 - dt * g1 * 2.5) * damp;
+      p2 = (p2 - dt * g2 * 2.5) * damp;
+      q1 += dt * p1;
+      q2 += dt * p2;
+    }
+    let best = 0, bestD = 1e9;
+    for (let k = 0; k < 16; k++) {
+      const d = Math.hypot(q1 - CODEBOOK[k].d1, q2 - CODEBOOK[k].d2);
+      if (d < bestD) { bestD = d; best = k; }
+    }
+    const rawDist = Math.hypot(q1Obs - CODEBOOK[best].d1, q2Obs - CODEBOOK[best].d2);
+    return { sym: best, rawDist };
+  }
+
+  // Extract 3 dominant well-separated spectral peaks from live AnalyserNode float spectrum (dB -> linear)
+  function detectChordFromSpectrum(freqDb, sampleRate, fftSize) {
+    const binHz = sampleRate / fftSize;
+    const lo = Math.floor(540 / binHz);
+    const hi = Math.min(freqDb.length - 1, Math.ceil(3600 / binHz));
+
+    // Convert dB to linear magnitude in passband and compute noise floor median
+    const lin = new Float32Array(hi + 1);
+    const vals = [];
+    for (let i = lo; i <= hi; i++) {
+      const m = Math.pow(10, freqDb[i] / 20);
+      lin[i] = m;
+      vals.push(m);
+    }
+    vals.sort((a, b) => a - b);
+    const noiseFloor = vals[Math.floor(vals.length * 0.5)] || 1e-6;
+
+    const band = new Float32Array(lin);
+    const peaks = [];
+    const peakMags = [];
+    for (let p = 0; p < 3; p++) {
+      let idx = lo, mx = -1;
+      for (let i = lo; i <= hi; i++) if (band[i] > mx) { mx = band[i]; idx = i; }
+      if (mx <= noiseFloor * 3.8) break; // Must stand cleanly above room noise floor!
+      let delta = 0;
+      if (idx > lo && idx < hi) {
+        const a = lin[idx - 1], b = lin[idx], c = lin[idx + 1];
+        const den = a - 2 * b + c;
+        if (Math.abs(den) > 1e-12) delta = Math.max(-0.5, Math.min(0.5, 0.5 * (a - c) / den));
+      }
+      const fEst = (idx + delta) * binHz;
+      peaks.push(fEst);
+      peakMags.push(mx);
+      const iLo = Math.max(lo, Math.floor((fEst * Math.pow(2, -1.45 / 12)) / binHz));
+      const iHi = Math.min(hi, Math.ceil((fEst * Math.pow(2, 1.45 / 12)) / binHz));
+      for (let i = iLo; i <= iHi; i++) band[i] = 0;
+    }
+
+    const snrRatio = peakMags.length === 3 ? (peakMags[2] / noiseFloor) : 0;
+    if (peaks.length < 3) return { valid: false, snrRatio, lin, lo, hi, binHz, peaks: [] };
+
+    peaks.sort((a, b) => a - b);
+    const q1 = 12 * Math.log2(peaks[1] / peaks[0]);
+    const q2 = 12 * Math.log2(peaks[2] / peaks[0]);
+    if (q1 < 1.8 || q1 > 13.8 || q2 < 5.5 || q2 > 22.8) {
+      return { valid: false, snrRatio, lin, lo, hi, binHz, peaks };
+    }
+    const snap = hamiltonianSnap(q1, q2);
+    return {
+      valid: snap.rawDist < 1.25,
+      sym: snap.sym,
+      rawDist: snap.rawDist,
+      q1, q2, peaks, snrRatio, lin, lo, hi, binHz,
+    };
+  }
+
+  function logLine(msg) {
+    const el = document.getElementById("rxLog");
+    const d = document.createElement("div");
+    d.textContent = msg;
+    el.appendChild(d);
+    while (el.children.length > 40) el.removeChild(el.firstChild);
+    el.scrollTop = el.scrollHeight;
+  }
+
+  // AudioContext + Mic Receiver State Machine
+  let audioCtx = null;
+  let micStream = null;
+  let analyser = null;
+  let freqDb = null;
+  let micActive = false;
+
+  // Receiver state machine:
+  // "IDLE" -> watches for 0xF -> "PRE_1" (expects 0x0 one symbol later) -> "PRE_2" (expects 0xF) -> "DATA"
+  let rxState = "IDLE";
+  let symbolClockStart = 0;
+  let nextSampleTime = 0;
+  let voteBuf = []; // multi-poll majority vote inside the center window of each symbol!
+  let rxNibbles = [];
+  let expectedLenBytes = -1;
+  let lastHeardSym = -1;
+  let constellationTrail = [];
+  let pre0Time = 0;
+  let pre1Time = 0;
+
+  function resetRxState(reason = "") {
+    rxState = "IDLE";
+    rxNibbles = [];
+    voteBuf = [];
+    expectedLenBytes = -1;
+    if (reason) logLine(`[RX] ${reason}`);
+    const pill = document.getElementById("rxPill");
+    if (micActive) { pill.textContent = "LISTENING FOR PREAMBLE..."; pill.className = "pill live"; }
+  }
+
+  function processLiveFrame(nowMs, det) {
+    if (!det.valid) return;
+    lastHeardSym = det.sym;
+    document.getElementById("liveChordPill").textContent = `HEARD: 0x${det.sym.toString(16).toUpperCase()} (${CODEBOOK[det.sym].name})`;
+    constellationTrail.push({ q1: det.q1, q2: det.q2, sym: det.sym });
+    if (constellationTrail.length > 40) constellationTrail.shift();
+
+    if (rxState === "IDLE") {
+      if (det.sym === 0xF) {
+        rxState = "PRE_1";
+        pre0Time = nowMs;
+      }
+      return;
+    }
+
+    if (rxState === "PRE_1") {
+      const elapsed = nowMs - pre0Time;
+      if (elapsed > SYM_MS * 1.9) { rxState = "IDLE"; return; }
+      if (det.sym === 0x0 && elapsed >= SYM_MS * 0.55) {
+        rxState = "PRE_2";
+        pre1Time = nowMs;
+      } else if (det.sym === 0xF && elapsed < SYM_MS * 0.55) {
+        // still inside first 0xF tone; refine midpoint slightly
+        pre0Time = pre0Time * 0.7 + nowMs * 0.3;
+      }
+      return;
+    }
+
+    if (rxState === "PRE_2") {
+      const elapsed = nowMs - pre1Time;
+      if (elapsed > SYM_MS * 1.9) { rxState = "IDLE"; return; }
+      if (det.sym === 0xF && elapsed >= SYM_MS * 0.55) {
+        // LOCKED ONTO [0xF, 0x0, 0xF] PREAMBLE!!
+        rxState = "DATA";
+        symbolClockStart = nowMs + 28; // anchor near center of 3rd preamble symbol
+        nextSampleTime = symbolClockStart + SYM_MS; // center of 1st payload symbol (LEN_HI)
+        rxNibbles = [];
+        voteBuf = [];
+        expectedLenBytes = -1;
+        document.getElementById("rxPill").textContent = "SYNC LOCKED · DECODING!";
+        document.getElementById("rxPill").className = "pill sync";
+        document.getElementById("rxDisplay").textContent = "";
+        document.getElementById("crcPill").textContent = "CRC-8: RECEIVING...";
+        document.getElementById("crcPill").className = "pill sync";
+        logLine(`[SYNC] Locked onto [0xF, 0x0, 0xF] preamble (f₀ ≈ ${Math.round(det.peaks[0])} Hz, SNR ≈ ${det.snrRatio.toFixed(1)}×)!`);
+      } else if (det.sym === 0x0 && elapsed < SYM_MS * 0.55) {
+        pre1Time = pre1Time * 0.7 + nowMs * 0.3;
+      }
+      return;
+    }
+
+    if (rxState === "DATA") {
+      // Collect votes within +/- 38ms around the center of the expected symbol slot
+      if (Math.abs(nowMs - nextSampleTime) <= 38) {
+        voteBuf.push(det.sym);
+      }
+    }
+  }
+
+  function advanceSymbolClock(nowMs) {
+    if (rxState !== "DATA") return;
+    if (nowMs >= nextSampleTime + 42) {
+      // Commit majority vote for this symbol slot
+      let winner = 0;
+      if (voteBuf.length > 0) {
+        const counts = new Map();
+        for (const s of voteBuf) counts.set(s, (counts.get(s) || 0) + 1);
+        let bestC = -1;
+        for (const [k, c] of counts.entries()) if (c > bestC) { bestC = c; winner = k; }
+      }
+      rxNibbles.push(winner);
+      voteBuf = [];
+      nextSampleTime += SYM_MS;
+
+      // Check header length once 2 nibbles arrive
+      if (rxNibbles.length === 2) {
+        expectedLenBytes = ((rxNibbles[0] & 0xF) << 4) | (rxNibbles[1] & 0xF);
+        if (expectedLenBytes < 1 || expectedLenBytes > 48) {
+          resetRxState(`Invalid header length (${expectedLenBytes}) — resyncing.`);
+          return;
+        }
+        logLine(`[HDR] Payload length = ${expectedLenBytes} bytes (${expectedLenBytes * 2} chords).`);
+      }
+
+      // Live character output as bytes complete
+      if (expectedLenBytes > 0 && rxNibbles.length > 2) {
+        const dataNibs = rxNibbles.slice(2, Math.min(rxNibbles.length, 2 + expectedLenBytes * 2));
+        let txt = "";
+        for (let i = 0; i + 1 < dataNibs.length; i += 2) {
+          const b = ((dataNibs[i] & 0xF) << 4) | (dataNibs[i + 1] & 0xF);
+          txt += (b >= 32 && b <= 126) ? String.fromCharCode(b) : "·";
+        }
+        document.getElementById("rxDisplay").textContent = txt;
+      }
+
+      // Check full packet completion: 2 (len) + 2*L (data) + 2 (crc8)
+      if (expectedLenBytes > 0 && rxNibbles.length >= 4 + expectedLenBytes * 2) {
+        const bytes = [];
+        for (let i = 0; i < expectedLenBytes; i++) {
+          const hi = rxNibbles[2 + i * 2], lo = rxNibbles[3 + i * 2];
+          bytes.push(((hi & 0xF) << 4) | (lo & 0xF));
+        }
+        const rxCrc = ((rxNibbles[2 + expectedLenBytes * 2] & 0xF) << 4) | (rxNibbles[3 + expectedLenBytes * 2] & 0xF);
+        const calcCrc = crc8([expectedLenBytes, ...bytes]);
+        const msg = bytes.map((b) => (b >= 32 && b <= 126 ? String.fromCharCode(b) : "·")).join("");
+        document.getElementById("rxDisplay").textContent = msg;
+
+        const crcEl = document.getElementById("crcPill");
+        if (rxCrc === calcCrc) {
+          crcEl.textContent = `CRC-8 PASS (0x${rxCrc.toString(16).toUpperCase().padStart(2, "0")}) ✓`;
+          crcEl.className = "pill live";
+          logLine(`[DONE] OVER-THE-AIR PACKET VERIFIED ✓ "${msg}" (CRC 0x${rxCrc.toString(16).toUpperCase()})`);
+        } else {
+          crcEl.textContent = `CRC-8 MISMATCH (got 0x${rxCrc.toString(16)}, exp 0x${calcCrc.toString(16)})`;
+          crcEl.className = "pill err";
+          logLine(`[DONE] Decoded "${msg}" with CRC mismatch (try turning speaker volume slightly up/down).`);
+        }
+        resetRxState();
+      }
+    }
+  }
+
+  // Rendering helpers
+  const sCanvas = document.getElementById("specCanvas");
+  const sCtx = sCanvas.getContext("2d");
+  const cCanvas = document.getElementById("constCanvas");
+  const cCtx = cCanvas.getContext("2d");
+
+  function drawSpec(det) {
+    const W = sCanvas.width, H = sCanvas.height;
+    sCtx.fillStyle = "#060912";
+    sCtx.fillRect(0, 0, W, H);
+    if (!det || !det.lin) return;
+    const { lin, lo, hi, binHz, peaks } = det;
+    let mx = 1e-6;
+    for (let i = lo; i <= hi; i++) if (lin[i] > mx) mx = lin[i];
+
+    sCtx.strokeStyle = "#22e5ff";
+    sCtx.lineWidth = 1.8;
+    sCtx.beginPath();
+    for (let x = 0; x < W; x++) {
+      const idx = Math.round(lo + (x / W) * (hi - lo));
+      const v = (lin[idx] || 0) / mx;
+      const py = H - 24 - v * (H - 50);
+      if (x === 0) sCtx.moveTo(x, py);
+      else sCtx.lineTo(x, py);
+    }
+    sCtx.stroke();
+
+    const cols = ["#ffffff", "#38e89e", "#ff9a2e"];
+    peaks.forEach((pf, idx) => {
+      const bin = pf / binHz;
+      const px = ((bin - lo) / (hi - lo)) * W;
+      sCtx.strokeStyle = cols[idx];
+      sCtx.lineWidth = 2;
+      sCtx.setLineDash([4, 3]);
+      sCtx.beginPath(); sCtx.moveTo(px, 22); sCtx.lineTo(px, H - 24); sCtx.stroke();
+      sCtx.setLineDash([]);
+      sCtx.fillStyle = cols[idx];
+      sCtx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+      sCtx.textAlign = "center";
+      sCtx.fillText(`${Math.round(pf)}Hz`, px, 14);
+    });
+    if (peaks.length === 3) {
+      document.getElementById("peakReadout").textContent = `${Math.round(peaks[0])} · ${Math.round(peaks[1])} · ${Math.round(peaks[2])} Hz`;
+    }
+  }
+
+  function drawConstellation() {
+    const W = cCanvas.width, H = cCanvas.height;
+    cCtx.fillStyle = "#060912";
+    cCtx.fillRect(0, 0, W, H);
+    const pad = 28;
+    const mapX = (q1) => pad + ((q1 - 1.5) / 12.0) * (W - 2 * pad);
+    const mapY = (q2) => H - pad - ((q2 - 5.5) / 17.0) * (H - 2 * pad);
+
+    for (const c of CODEBOOK) {
+      const x = mapX(c.d1), y = mapY(c.d2);
+      const act = c.id === lastHeardSym;
+      cCtx.fillStyle = act ? "rgba(34,229,255,0.45)" : "rgba(34,229,255,0.14)";
+      cCtx.beginPath(); cCtx.arc(x, y, act ? 14 : 9, 0, Math.PI * 2); cCtx.fill();
+      cCtx.fillStyle = act ? "#fff" : "#9bd8ff";
+      cCtx.font = "700 9px ui-monospace, SFMono-Regular, Menlo, monospace";
+      cCtx.textAlign = "center";
+      cCtx.textBaseline = "middle";
+      cCtx.fillText(c.id.toString(16).toUpperCase(), x, y);
+    }
+
+    for (const pt of constellationTrail) {
+      const x0 = mapX(pt.q1), y0 = mapY(pt.q2);
+      const x1 = mapX(CODEBOOK[pt.sym].d1), y1 = mapY(CODEBOOK[pt.sym].d2);
+      cCtx.strokeStyle = "rgba(255,175,65,0.6)";
+      cCtx.lineWidth = 1.4;
+      cCtx.beginPath(); cCtx.moveTo(x0, y0); cCtx.lineTo(x1, y1); cCtx.stroke();
+      cCtx.fillStyle = "#ff9a2e";
+      cCtx.beginPath(); cCtx.arc(x0, y0, 2.8, 0, Math.PI * 2); cCtx.fill();
+    }
+  }
+
+  // Mic polling loop (~60fps)
+  let timeBuf = null;
+  function micLoop() {
+    if (!micActive) return;
+    const nowMs = performance.now();
+    analyser.getFloatFrequencyData(freqDb);
+    analyser.getFloatTimeDomainData(timeBuf);
+
+    // RMS mic level meter
+    let rms = 0;
+    for (let i = 0; i < timeBuf.length; i++) rms += timeBuf[i] * timeBuf[i];
+    rms = Math.sqrt(rms / timeBuf.length);
+    document.getElementById("micMeter").style.width = `${Math.min(100, rms * 450)}%`;
+
+    const det = detectChordFromSpectrum(freqDb, audioCtx.sampleRate, analyser.fftSize);
+    processLiveFrame(nowMs, det);
+    advanceSymbolClock(nowMs);
+    drawSpec(det);
+    drawConstellation();
+    requestAnimationFrame(micLoop);
+  }
+
+  async function toggleMic() {
+    const btn = document.getElementById("btnMic");
+    if (micActive) {
+      micActive = false;
+      if (micStream) micStream.getTracks().forEach((t) => t.stop());
+      btn.textContent = "🎤 Enable Live Microphone";
+      btn.className = "primary";
+      document.getElementById("rxPill").textContent = "MIC OFF";
+      document.getElementById("rxPill").className = "pill";
+      document.getElementById("topStatus").textContent = "MIC OFF · READY";
+      document.getElementById("topStatus").className = "pill";
+      return;
+    }
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      await audioCtx.resume();
+      // CRITICAL: Disable echoCancellation / noiseSuppression / autoGainControl so real tones aren't filtered!
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      });
+      const src = audioCtx.createMediaStreamSource(micStream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 4096;
+      analyser.smoothingTimeConstant = 0.25;
+      src.connect(analyser);
+      freqDb = new Float32Array(analyser.frequencyBinCount);
+      timeBuf = new Float32Array(analyser.fftSize);
+      micActive = true;
+      btn.textContent = "🎤 Live Microphone: ON";
+      btn.className = "mic-on";
+      document.getElementById("rxPill").textContent = "LISTENING FOR PREAMBLE...";
+      document.getElementById("rxPill").className = "pill live";
+      document.getElementById("topStatus").textContent = `MIC LIVE · ${audioCtx.sampleRate} Hz`;
+      document.getElementById("topStatus").className = "pill live";
+      logLine(`[MIC] Raw microphone enabled (${audioCtx.sampleRate} Hz, 4096-pt FFT, echoCancellation=OFF). Listening for [0xF, 0x0, 0xF]...`);
+      micLoop();
+    } catch (err) {
+      logLine(`[ERR] Mic permission failed: ${err.message}`);
+      alert("Microphone access failed: " + err.message);
+    }
+  }
+
+  async function broadcastSpeakers() {
+    const msg = document.getElementById("txInput").value.trim();
+    if (!msg) return;
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    await audioCtx.resume();
+    const drift = parseFloat(document.getElementById("slTxDrift").value);
+    const vol = parseFloat(document.getElementById("slTxVol").value) / 100;
+    const { buf, nibs } = synthesizePacketPCM(msg, audioCtx.sampleRate, drift, vol);
+
+    const ab = audioCtx.createBuffer(1, buf.length, audioCtx.sampleRate);
+    ab.copyToChannel(buf, 0);
+    const src = audioCtx.createBufferSource();
+    src.buffer = ab;
+    src.connect(audioCtx.destination);
+    const pill = document.getElementById("txPill");
+    pill.textContent = `BROADCASTING (${nibs.length} chords, ${drift >= 0 ? "+" : ""}${drift}%)`;
+    pill.className = "pill sync";
+    logLine(`[TX] Broadcasting "${msg}" (${nibs.length} chords, drift ${drift >= 0 ? "+" : ""}${drift}%) through speakers...`);
+    src.onended = () => {
+      pill.textContent = "IDLE";
+      pill.className = "pill";
+    };
+    src.start();
+  }
+
+  function downloadWav() {
+    const msg = document.getElementById("txInput").value.trim() || "HELLO";
+    const drift = parseFloat(document.getElementById("slTxDrift").value);
+    const vol = parseFloat(document.getElementById("slTxVol").value) / 100;
+    const { buf } = synthesizePacketPCM(msg, 48000, drift, vol);
+    const blob = pcmToWavBlob(buf, 48000);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "tvm16_message.wav";
+    a.click();
+    logLine(`[WAV] Downloaded tvm16_message.wav ("${msg}", drift ${drift >= 0 ? "+" : ""}${drift}%) — play from your phone toward your Mac mic!`);
+  }
+
+  document.getElementById("btnMic").addEventListener("click", toggleMic);
+  document.getElementById("btnBroadcast").addEventListener("click", broadcastSpeakers);
+  document.getElementById("btnDownloadWav").addEventListener("click", downloadWav);
+  document.getElementById("btnClearRx").addEventListener("click", () => {
+    document.getElementById("rxDisplay").textContent = "Listening...";
+    document.getElementById("crcPill").textContent = "CRC-8: WAITING";
+    document.getElementById("crcPill").className = "pill";
+    constellationTrail = [];
+    drawConstellation();
+  });
+  document.getElementById("slTxDrift").addEventListener("input", (e) => {
+    const v = parseFloat(e.target.value);
+    document.getElementById("lblTxDrift").textContent = `${v >= 0 ? "+" : ""}${v.toFixed(1)}%`;
+  });
+  document.getElementById("slTxVol").addEventListener("input", (e) => {
+    document.getElementById("lblTxVol").textContent = `${e.target.value}%`;
+  });
+
+  drawConstellation();
+})();
+</script>
+</body>
+</html>

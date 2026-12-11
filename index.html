@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TVM Harmonic Computing &amp; Wave Communications Lab</title>
+<style>
+  :root {
+    --bg: #050811;
+    --panel: #0d1526;
+    --border: rgba(110, 180, 255, 0.22);
+    --text: #e8f0fe;
+    --muted: #8ea3c7;
+    --cyan: #22e5ff;
+    --green: #38e89e;
+    --amber: #ff9a2e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 18% 0%, #101e3f 0%, var(--bg) 58%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    line-height: 1.55;
+    padding: 36px 22px 64px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  .hero { text-align: center; margin-bottom: 38px; }
+  .hero h1 {
+    font-size: clamp(1.9rem, 4vw, 2.9rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    background: linear-gradient(90deg, #ffffff, var(--cyan), var(--green), var(--amber));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 12px;
+  }
+  .hero p { max-width: 760px; margin: 0 auto 18px; color: var(--muted); font-size: 1rem; }
+  .hero-links { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    display: inline-block;
+    text-decoration: none;
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.88rem;
+    border: 1px solid var(--border);
+    background: #131e36;
+    color: var(--text);
+    transition: all 0.15s ease;
+  }
+  .btn:hover { border-color: var(--cyan); transform: translateY(-2px); }
+  .btn.primary { background: linear-gradient(135deg, #0ea5e9, #2563eb); border-color: rgba(130, 225, 255, 0.55); color: #fff; }
+
+  .sec-h {
+    font-size: 0.84rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--cyan);
+    margin: 34px 0 14px;
+    font-weight: 700;
+  }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 18px; }
+  .card {
+    background: linear-gradient(180deg, rgba(18, 27, 48, 0.94), rgba(10, 15, 28, 0.97));
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    transition: transform 0.16s ease, border-color 0.16s ease;
+  }
+  .card:hover { transform: translateY(-3px); border-color: rgba(34, 229, 255, 0.55); }
+  .card img { width: 100%; height: 205px; object-fit: cover; display: block; background: #04070f; }
+  .card-body { padding: 16px 18px 18px; flex: 1; display: flex; flex-direction: column; }
+  .tag {
+    display: inline-block;
+    width: fit-content;
+    font-size: 0.68rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(34, 229, 255, 0.12);
+    border: 1px solid rgba(34, 229, 255, 0.35);
+    color: var(--cyan);
+    margin-bottom: 8px;
+  }
+  .tag.green { background: rgba(56, 232, 158, 0.14); border-color: rgba(56, 232, 158, 0.45); color: var(--green); }
+  .tag.amber { background: rgba(255, 154, 46, 0.14); border-color: rgba(255, 154, 46, 0.45); color: var(--amber); }
+  .card h2 { font-size: 1.05rem; margin-bottom: 6px; color: #fff; }
+  .card p { font-size: 0.84rem; color: var(--muted); flex: 1; margin-bottom: 14px; }
+  .card a.open {
+    text-decoration: none;
+    color: var(--cyan);
+    font-weight: 600;
+    font-size: 0.84rem;
+  }
+  .card a.open:hover { text-decoration: underline; }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .m-box {
+    background: rgba(11, 18, 33, 0.9);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .m-box .num { font-size: 1.55rem; font-weight: 800; color: var(--green); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .m-box .lbl { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+  footer { text-align: center; margin-top: 48px; color: var(--muted); font-size: 0.8rem; }
+  footer a { color: var(--cyan); text-decoration: none; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1>TVM Harmonic Computing Lab</h1>
+      <p>Open-source research &amp; live interactive demos exploring <strong>Tone Vector Mathematics (TVM)</strong>: Hamiltonian chord dynamics, nonlinear Arnold-Tongue oscillator physics, Doppler-invariant self-healing acoustic wave communications, and 3D hardware prototypes.</p>
+      <div class="hero-links">
+        <a class="btn primary" href="demos/tvm_acoustic_modem_v2.html">&#127908; Launch Self-Healing Acoustic Modem</a>
+        <a class="btn" href="demos/tvm_puck_3d.html">&#129517; Launch 3D Sensor Puck</a>
+        <a class="btn" href="https://github.com/BestRoiMedia/tvm-harmonic-computing">View Source on GitHub</a>
+      </div>
+    </div>
+
+    <div class="metrics">
+      <div class="m-box"><div class="num">R&sup2; = 0.9425</div><div class="lbl">Pure Arnold-Tongue oscillator physics predicting human consonance</div></div>
+      <div class="m-box"><div class="num">100.0%</div><div class="lbl">TVM-16R accuracy under &minus;30 dB random tone erasure + +10% Doppler</div></div>
+      <div class="m-box"><div class="num">0% &rarr; 100%</div><div class="lbl">Nonlinear oscillator switching via DC Quench vs. Entrainment Trap</div></div>
+      <div class="m-box"><div class="num">526,784 bits</div><div class="lbl">Bonus pure raw 0/1 ARM64 macOS desktop calculator (zero compiler)</div></div>
+    </div>
+
+    <div class="sec-h">Live Interactive Browser Apps (HTTPS Mic &amp; WebGL Ready)</div>
+    <div class="grid">
+      <div class="card">
+        <img src="blender/sensor-puck/tvm_puck_hero.png" alt="TVM-16R Sensor Puck" />
+        <div class="card-body">
+          <span class="tag green">OVER-THE-AIR MIC</span>
+          <h2>TVM-16R v2 Self-Healing Acoustic Modem</h2>
+          <p>Broadcast text through your speakers as 4-tone harmonic chords and decode it live from room air with CRC-8 verification — even with 1 of 4 tones randomly deleted or &plusmn;20% pitch drift.</p>
+          <a class="open" href="demos/tvm_acoustic_modem_v2.html">Launch Live Modem &rarr;</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <img src="blender/tvm-landscape/tvm_potential_landscape.png" alt="TVM Potential Landscape" />
+        <div class="card-body">
+          <span class="tag">HAMILTONIAN SYNTH + ROOM MIC</span>
+          <h2>TVM Wave Computer &amp; Live Room Analyzer</h2>
+          <p>Drop chords on V(&theta;<sub>1</sub>,&theta;<sub>2</sub>), hear Hamilton's equations resolve tension in real time, or turn on the 80–3600 Hz Room Mic Analyzer to map music and voices onto your chord torus.</p>
+          <a class="open" href="demos/tvm_wave_computer.html">Launch Wave Computer &rarr;</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <img src="blender/sensor-puck/tvm_puck_exploded.png" alt="Exploded Sensor Puck" />
+        <div class="card-body">
+          <span class="tag amber">INTERACTIVE 3D THREE.JS</span>
+          <h2>TVM-16R Underwater Sensor Puck Explorer</h2>
+          <p>Orbit and explode all 6 titanium/piezo/PCB hardware layers in 3D, or launch the live Moving Underwater Drone simulation watching 4-tone harmonic rings survive Doppler &amp; obstructions.</p>
+          <a class="open" href="demos/tvm_puck_3d.html">Launch 3D Explorer &rarr;</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <img src="blender/photonic-chip/inverse_photonic_chip_hero.png" alt="Inverse-Designed Photonic Chip" />
+        <div class="card-body">
+          <span class="tag">DSP BENCHMARK</span>
+          <h2>TVM-16 vs. 16-FSK Doppler Modem</h2>
+          <p>Type any sentence, crank Doppler / Clock Drift from &minus;15% to +15%, and watch fixed-frequency 16-FSK dissolve into red gibberish while TVM harmonic ratios stay locked at 100%.</p>
+          <a class="open" href="demos/tvm_language_modem.html">Launch Benchmark Modem &rarr;</a>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      Open-source under the MIT License &nbsp;&middot;&nbsp;
+      <a href="https://github.com/BestRoiMedia/tvm-harmonic-computing">GitHub Repository</a> &nbsp;&middot;&nbsp;
+      <a href="paper/TVM_5_Upgrades_Report.md">Research Report</a> &nbsp;&middot;&nbsp;
+      <a href="paper/paper1_hamiltonian_tvm101-doi.docx">Download Paper 1 (.docx)</a>
+    </footer>
+  </div>
+</body>
+</html>
